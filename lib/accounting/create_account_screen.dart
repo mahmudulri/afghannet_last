@@ -1,13 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
+import 'package:afghannet/accounting/controllers/accounting_currency_controller.dart';
+import 'package:afghannet/accounting/controllers/counter_party_controller.dart';
+import 'package:afghannet/accounting/controllers/create_account_controller.dart';
+import 'package:afghannet/accounting/controllers/office_list_controller.dart';
 import 'package:afghannet/global_controller/languages_controller.dart';
+import 'package:afghannet/helpers/language_changer.dart';
 import 'package:afghannet/utils/colors.dart';
 import 'package:afghannet/widgets/accountextfield.dart';
-import 'controllers/accounting_currency_controller.dart';
-import 'controllers/counter_party_controller.dart';
-import 'controllers/create_account_controller.dart';
-import 'controllers/office_list_controller.dart';
+import 'package:afghannet/widgets/custom_text.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
@@ -27,202 +28,383 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   final OfficeListController officeListController =
       Get.find<OfficeListController>();
 
-  // final CounterPartyController counterPartyController =
-  //     Get.find<CounterPartyController>();
-
-  final CounterPartyController counterPartyController = Get.put(
-    CounterPartyController(),
-  );
+  final CounterPartyController counterPartyController =
+      Get.isRegistered<CounterPartyController>()
+      ? Get.find<CounterPartyController>()
+      : Get.put(CounterPartyController());
 
   final LanguagesController languageController =
       Get.find<LanguagesController>();
 
-  final GetStorage box = GetStorage();
-
-  late final List<Map<String, String>> accountTypeOptions;
+  List<Map<String, String>> get accountTypeOptions => [
+    {'title': languageController.tr('WORK'), 'value': 'work'},
+    {'title': languageController.tr('SAVING'), 'value': 'saving'},
+    {'title': languageController.tr('CURRENT'), 'value': 'current'},
+    {'title': languageController.tr('FIXED'), 'value': 'fixed'},
+  ];
 
   @override
   void initState() {
     super.initState();
 
-    accountTypeOptions = [
-      {"title": languageController.tr("WORK"), "value": "work"},
-      {"title": languageController.tr("SAVING"), "value": "saving"},
-      {"title": languageController.tr("CURRENT"), "value": "current"},
-      {"title": languageController.tr("FIXED"), "value": "fixed"},
-    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _loadInitialData();
+    });
+  }
+
+  Future<void> _loadInitialData() async {
+    final currencies =
+        currencyController.allcurrencylist.value.data?.currencies ?? [];
+
+    if (currencies.isEmpty && !currencyController.isLoading.value) {
+      await currencyController.fetchCurrencyList();
+    }
+
+    if (officeListController.finalList.isEmpty &&
+        !officeListController.isLoading.value) {
+      officeListController.initialpage = 1;
+      await officeListController.fetchofficelist();
+    }
+
+    if (counterPartyController.finalList.isEmpty &&
+        !counterPartyController.isLoading.value) {
+      counterPartyController.initialpage = 1;
+      await counterPartyController.fetchcounterpary();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final double screenHeight = MediaQuery.of(context).size.height;
-
-    final double screenWidth = MediaQuery.of(context).size.width;
-
     return Scaffold(
-      backgroundColor: AppColors.listbuilderboxColor,
-      appBar: AppBar(
-        title: Text(
-          languageController.tr("CREATE_NEW_ACCOUNT"),
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
-          ),
+      resizeToAvoidBottomInset: true,
+      backgroundColor: AppColors.afghannetBackground,
+      appBar: _buildAppBar(),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+                children: [
+                  _buildIntroCard(),
+                  const SizedBox(height: 10),
+                  _buildRelationsCard(),
+                  const SizedBox(height: 10),
+                  _buildAccountInfoCard(),
+                  const SizedBox(height: 10),
+                  _buildBalanceCard(),
+                  const SizedBox(height: 10),
+                  _buildNotesCard(),
+                ],
+              ),
+            ),
+            _buildCreateButton(),
+          ],
         ),
-        scrolledUnderElevation: 0,
-        surfaceTintColor: AppColors.listbuilderboxColor,
-        elevation: 0,
-        backgroundColor: AppColors.listbuilderboxColor,
-        centerTitle: true,
       ),
-      body: Container(
-        height: screenHeight,
-        width: screenWidth,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.secondaryColor, AppColors.primarycolor2],
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 58,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.white,
+      backgroundColor: Colors.white,
+      titleSpacing: 12,
+      title: Row(
+        children: [
+          _appBarButton(icon: Icons.arrow_back_rounded, onTap: Get.back),
+          const SizedBox(width: 10),
+          Expanded(
+            child: NText(
+              text: languageController.tr('CREATE_NEW_ACCOUNT'),
+              color: AppColors.primaryColor,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: AppColors.afghannetBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primaryColor.withOpacity(0.05),
+              ),
+            ),
+            child: const LanguageSelectorButton(size: 38, iconSize: 21),
+          ),
+        ],
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          height: 1,
+          color: AppColors.primaryColor.withOpacity(0.045),
+        ),
+      ),
+    );
+  }
+
+  Widget _appBarButton({required IconData icon, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 38,
+        width: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.afghannetBackground,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.afghannetTurquoise.withOpacity(0.10),
           ),
         ),
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 15),
+        child: Icon(icon, color: AppColors.primaryColor, size: 21),
+      ),
+    );
+  }
+
+  Widget _buildIntroCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.14),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 44,
+            width: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: Colors.white,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NText(
+                  text: languageController.tr('CREATE_NEW_ACCOUNT'),
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                NText(
+                  text: languageController.tr('ACCOUNTS'),
+                  color: Colors.white.withOpacity(0.68),
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            height: 34,
+            width: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.add_rounded, color: Colors.white, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRelationsCard() {
+    return _sectionCard(
+      icon: Icons.hub_outlined,
+      title: languageController.tr('COUNTER_PARTY'),
+      child: Column(
+        children: [
+          _buildCounterpartyDropdown(),
+          const SizedBox(height: 12),
+          _buildOfficeDropdown(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountInfoCard() {
+    return _sectionCard(
+      icon: Icons.badge_outlined,
+      title: languageController.tr('ACCOUNT_INFORMATION'),
+      child: Column(
+        children: [
+          _buildCurrencyDropdown(),
+          const SizedBox(height: 12),
+          _buildAccountTypeDropdown(),
+          const SizedBox(height: 14),
+          Accountextfield(
+            controller: formController.nameController,
+            label: languageController.tr('ACCOUNT_NAME'),
+            hint: languageController.tr('ENTER_ACCOUNT_NAME'),
+            height: 55,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBalanceCard() {
+    return _sectionCard(
+      icon: Icons.payments_outlined,
+      title: languageController.tr('OPENING_BALANCE'),
+      child: Accountextfield(
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: false,
+        ),
+        controller: formController.openingBalanceController,
+        label: languageController.tr('OPENING_BALANCE'),
+        hint: languageController.tr('ENTER_OPENING_BALANCE'),
+        height: 55,
+      ),
+    );
+  }
+
+  Widget _buildNotesCard() {
+    return _sectionCard(
+      icon: Icons.notes_rounded,
+      title: languageController.tr('NOTES'),
+      child: TextField(
+        controller: formController.notesController,
+        minLines: 3,
+        maxLines: 5,
+        textInputAction: TextInputAction.newline,
+        cursorColor: AppColors.afghannetTurquoise,
+        style: const TextStyle(
+          color: AppColors.primaryColor,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+        decoration: InputDecoration(
+          hintText: languageController.tr('ENTER_ACCOUNT_NOTES'),
+          hintStyle: TextStyle(
+            color: AppColors.fontColor.withOpacity(0.72),
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+          ),
+          filled: true,
+          fillColor: AppColors.primaryColor.withOpacity(0.045),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 13,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+              color: AppColors.primaryColor.withOpacity(0.07),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(
+              color: AppColors.afghannetTurquoise,
+              width: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionCard({
+    required IconData icon,
+    required String title,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: AppColors.primaryColor.withOpacity(0.055)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              _buildCounterpartyDropdown(),
-
-              const SizedBox(height: 15),
-
-              _buildOfficeDropdown(),
-
-              const SizedBox(height: 15),
-
-              _buildCurrencyDropdown(),
-
-              const SizedBox(height: 15),
-
-              _buildAccountTypeDropdown(),
-
-              const SizedBox(height: 15),
-
               Container(
+                height: 32,
+                width: 32,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.listbuilderboxColor,
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.afghannetTurquoise.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Theme(
-                  data: Theme.of(context).copyWith(
-                    inputDecorationTheme: const InputDecorationTheme(
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                    ),
-                  ),
-                  child: Accountextfield(
-                    controller: formController.nameController,
-                    label: languageController.tr("ACCOUNT_NAME"),
-                    hint: languageController.tr("ENTER_ACCOUNT_NAME"),
-                    height: 68,
-                  ),
+                child: Icon(
+                  icon,
+                  size: 16,
+                  color: AppColors.afghannetTurquoise,
                 ),
               ),
-
-              const SizedBox(height: 18),
-
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.listbuilderboxColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Theme(
-                  data: Theme.of(context).copyWith(
-                    inputDecorationTheme: const InputDecorationTheme(
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                    ),
-                  ),
-                  child: Accountextfield(
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: false,
-                    ),
-                    controller: formController.openingBalanceController,
-                    label: languageController.tr("OPENING_BALANCE"),
-                    hint: languageController.tr("ENTER_OPENING_BALANCE"),
-                    height: 68,
-                  ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: NText(
+                  text: title,
+                  color: AppColors.primaryColor,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-
-              const SizedBox(height: 18),
-
-              _buildNotesField(),
-
-              const SizedBox(height: 25),
-
-              Obx(
-                () => GestureDetector(
-                  onTap: formController.isLoading.value
-                      ? null
-                      : formController.createAccount,
-                  child: Container(
-                    height: 55,
-                    width: screenWidth,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.primarycolor2,
-                        width: 1.3,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primaryColor.withOpacity(0.28),
-                          blurRadius: 12,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: formController.isLoading.value
-                          ? const SizedBox(
-                              height: 23,
-                              width: 23,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
-                              ),
-                            )
-                          : Text(
-                              languageController.tr("CREATE_NOW"),
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          child,
+        ],
       ),
     );
   }
@@ -231,61 +413,70 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     return Obx(() {
       if (counterPartyController.isLoading.value &&
           counterPartyController.finalList.isEmpty) {
-        return _loadingDropdown(label: languageController.tr("COUNTER_PARTY"));
+        return _loadingDropdown(label: languageController.tr('COUNTER_PARTY'));
       }
 
       final counterpartyList = counterPartyController.finalList;
 
+      final selectedId = formController.selectedCounterpartyId.value;
+
+      final selectedExists = counterpartyList.any(
+        (item) => item.id == selectedId,
+      );
+
       return DropdownButtonFormField<int>(
-        value: formController.selectedCounterpartyId.value == 0
-            ? null
-            : formController.selectedCounterpartyId.value,
+        value: selectedId != 0 && selectedExists ? selectedId : null,
         isExpanded: true,
         menuMaxHeight: 350,
+        icon: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: AppColors.fontColor,
+        ),
         decoration: _dropdownDecoration(
-          label: languageController.tr("COUNTER_PARTY"),
-          hint: languageController.tr("SELECT_COUNTER_PARTY"),
+          label: languageController.tr('COUNTER_PARTY'),
+          hint: languageController.tr('SELECT_COUNTER_PARTY'),
         ),
         items: counterpartyList.map((counterparty) {
+          final name = counterparty.name?.toString().trim() ?? '';
+
           return DropdownMenuItem<int>(
             value: counterparty.id,
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 17,
-                  backgroundColor: AppColors.secondaryColor,
-                  child: Text(
-                    _firstLetter(counterparty.name?.toString()),
-                    style: TextStyle(
-                      color: AppColors.primaryColor,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                Container(
+                  height: 32,
+                  width: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.afghannetTurquoise.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: NText(
+                    text: _firstLetter(name),
+                    color: AppColors.afghannetTurquoise,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-
-                const SizedBox(width: 10),
-
+                const SizedBox(width: 9),
                 Expanded(
-                  child: Text(
-                    counterparty.name?.toString() ?? "--",
+                  child: NText(
+                    text: name.isEmpty ? '--' : name,
+                    color: AppColors.primaryColor,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.black87,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
                   ),
                 ),
               ],
             ),
           );
         }).toList(),
-        onChanged: (int? id) {
-          if (id == null) return;
-
-          formController.selectCounterparty(id);
+        onChanged: (id) {
+          if (id != null) {
+            formController.selectCounterparty(id);
+          }
         },
       );
     });
@@ -295,62 +486,67 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     return Obx(() {
       if (officeListController.isLoading.value &&
           officeListController.finalList.isEmpty) {
-        return _loadingDropdown(label: languageController.tr("OFFICE"));
+        return _loadingDropdown(label: languageController.tr('OFFICE'));
       }
 
       final officeList = officeListController.finalList;
 
+      final selectedId = formController.selectedOfficeId.value;
+
+      final selectedExists = officeList.any((item) => item.id == selectedId);
+
       return DropdownButtonFormField<int>(
-        value: formController.selectedOfficeId.value == 0
-            ? null
-            : formController.selectedOfficeId.value,
+        value: selectedId != 0 && selectedExists ? selectedId : null,
         isExpanded: true,
         menuMaxHeight: 350,
+        icon: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: AppColors.fontColor,
+        ),
         decoration: _dropdownDecoration(
-          label: languageController.tr("OFFICE"),
-          hint: languageController.tr("SELECT_OFFICE"),
+          label: languageController.tr('OFFICE'),
+          hint: languageController.tr('SELECT_OFFICE'),
         ),
         items: officeList.map((office) {
+          final name = office.name?.toString().trim() ?? '';
+
           return DropdownMenuItem<int>(
             value: office.id,
             child: Row(
               children: [
                 Container(
-                  height: 34,
-                  width: 34,
+                  height: 32,
+                  width: 32,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.primarycolor2.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
-                    Icons.business_rounded,
-                    size: 19,
-                    color: AppColors.primaryColor,
+                    Icons.business_outlined,
+                    size: 16,
+                    color: AppColors.primarycolor2,
                   ),
                 ),
-
-                const SizedBox(width: 10),
-
+                const SizedBox(width: 9),
                 Expanded(
-                  child: Text(
-                    office.name?.toString() ?? "--",
+                  child: NText(
+                    text: name.isEmpty ? '--' : name,
+                    color: AppColors.primaryColor,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.black87,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
                   ),
                 ),
               ],
             ),
           );
         }).toList(),
-        onChanged: (int? id) {
-          if (id == null) return;
-
-          formController.selectOffice(id);
+        onChanged: (id) {
+          if (id != null) {
+            formController.selectOffice(id);
+          }
         },
       );
     });
@@ -358,63 +554,75 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   Widget _buildCurrencyDropdown() {
     return Obx(() {
-      if (currencyController.isLoading.value) {
-        return _loadingDropdown(label: languageController.tr("CURRENCY"));
-      }
-
       final currencies =
           currencyController.allcurrencylist.value.data?.currencies ?? [];
 
+      if (currencyController.isLoading.value && currencies.isEmpty) {
+        return _loadingDropdown(label: languageController.tr('CURRENCY'));
+      }
+
+      final selectedId = formController.selectedCurrencyId.value;
+
+      final selectedExists = currencies.any((item) => item.id == selectedId);
+
       return DropdownButtonFormField<int>(
-        value: formController.selectedCurrencyId.value == 0
-            ? null
-            : formController.selectedCurrencyId.value,
+        value: selectedId != 0 && selectedExists ? selectedId : null,
         isExpanded: true,
         menuMaxHeight: 350,
+        icon: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: AppColors.fontColor,
+        ),
         decoration: _dropdownDecoration(
-          label: languageController.tr("CURRENCY"),
-          hint: languageController.tr("SELECT_CURRENCY"),
+          label: languageController.tr('CURRENCY'),
+          hint: languageController.tr('SELECT_CURRENCY'),
         ),
         items: currencies.map((currency) {
+          final code = currency.code?.toString().trim() ?? '';
+
+          final name = currency.name?.toString().trim() ?? '';
+
           return DropdownMenuItem<int>(
             value: currency.id,
             child: Row(
               children: [
                 Container(
+                  constraints: const BoxConstraints(minWidth: 38),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
+                    horizontal: 7,
                     vertical: 5,
                   ),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.secondaryColor,
-                    borderRadius: BorderRadius.circular(6),
+                    color: AppColors.afghannetTurquoise.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
-                    currency.code ?? "--",
-                    style: TextStyle(
-                      color: AppColors.primaryColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: NText(
+                    text: code.isEmpty ? '--' : code,
+                    color: AppColors.afghannetTurquoise,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-
-                const SizedBox(width: 10),
-
+                const SizedBox(width: 9),
                 Expanded(
-                  child: Text(
-                    currency.name ?? "--",
+                  child: NText(
+                    text: name.isEmpty ? '--' : name,
+                    color: AppColors.primaryColor,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.black87, fontSize: 14),
                   ),
                 ),
               ],
             ),
           );
         }).toList(),
-        onChanged: (int? id) {
-          if (id == null) return;
+        onChanged: (id) {
+          if (id == null) {
+            return;
+          }
 
           final selectedCurrency = currencies.firstWhere(
             (currency) => currency.id == id,
@@ -422,7 +630,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
           formController.selectCurrency(
             id: selectedCurrency.id ?? 0,
-            code: selectedCurrency.code ?? "",
+            code: selectedCurrency.code ?? '',
           );
         },
       );
@@ -430,66 +638,44 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 
   Widget _buildAccountTypeDropdown() {
-    return Obx(
-      () => DropdownButtonFormField<String>(
-        value: formController.selectedAccountType.value.isEmpty
-            ? null
-            : formController.selectedAccountType.value,
+    return Obx(() {
+      final selectedValue = formController.selectedAccountType.value;
+
+      final selectedExists = accountTypeOptions.any(
+        (item) => item['value'] == selectedValue,
+      );
+
+      return DropdownButtonFormField<String>(
+        value: selectedValue.isNotEmpty && selectedExists
+            ? selectedValue
+            : null,
         isExpanded: true,
+        icon: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: AppColors.fontColor,
+        ),
         decoration: _dropdownDecoration(
-          label: languageController.tr("ACCOUNT_TYPE"),
-          hint: languageController.tr("SELECT_ACCOUNT_TYPE"),
+          label: languageController.tr('ACCOUNT_TYPE'),
+          hint: languageController.tr('SELECT_ACCOUNT_TYPE'),
         ),
         items: accountTypeOptions.map((item) {
           return DropdownMenuItem<String>(
-            value: item["value"],
-            child: Text(
-              item["title"] ?? "",
-              style: TextStyle(color: Colors.black87, fontSize: 14),
+            value: item['value'],
+            child: NText(
+              text: item['title'] ?? '',
+              color: AppColors.primaryColor,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           );
         }).toList(),
-        onChanged: (String? value) {
-          formController.selectedAccountType.value = value ?? "";
+        onChanged: (value) {
+          formController.selectedAccountType.value = value ?? '';
         },
-      ),
-    );
-  }
-
-  Widget _buildNotesField() {
-    return TextField(
-      controller: formController.notesController,
-      minLines: 3,
-      maxLines: 5,
-      textInputAction: TextInputAction.newline,
-      style: TextStyle(color: Colors.black87, fontSize: 14),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: AppColors.listbuilderboxColor,
-        labelText: languageController.tr("NOTES"),
-        hintText: languageController.tr("ENTER_ACCOUNT_NOTES"),
-        alignLabelWithHint: true,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 15,
-        ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: AppColors.primarycolor2.withOpacity(0.55),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: AppColors.primaryColor,
-            width: 1.4,
-          ),
-        ),
-      ),
-    );
+      );
+    });
   }
 
   InputDecoration _dropdownDecoration({
@@ -498,51 +684,64 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }) {
     return InputDecoration(
       filled: true,
-      fillColor: AppColors.listbuilderboxColor,
+      fillColor: AppColors.primaryColor.withOpacity(0.045),
       labelText: label,
       hintText: hint,
       floatingLabelBehavior: FloatingLabelBehavior.always,
-      contentPadding: EdgeInsets.symmetric(
-        vertical: box.read("direction") == "rtl" ? 12 : 15,
-        horizontal: 12,
+      labelStyle: const TextStyle(
+        color: AppColors.primaryColor,
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
       ),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      hintStyle: TextStyle(
+        color: AppColors.fontColor.withOpacity(0.72),
+        fontSize: 11.5,
+        fontWeight: FontWeight.w500,
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: AppColors.primarycolor2.withOpacity(0.55),
-        ),
+        borderSide: BorderSide(color: AppColors.primaryColor.withOpacity(0.07)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primaryColor, width: 1.4),
+        borderSide: const BorderSide(
+          color: AppColors.afghannetTurquoise,
+          width: 1,
+        ),
       ),
     );
   }
 
   Widget _loadingDropdown({required String label}) {
     return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: 13),
+      height: 50,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.listbuilderboxColor,
-        border: Border.all(color: Colors.grey.shade400),
+        color: AppColors.primaryColor.withOpacity(0.035),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primaryColor.withOpacity(0.055)),
       ),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 14),
+            child: NText(
+              text: label,
+              color: AppColors.fontColor,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(
-            height: 21,
-            width: 21,
+            height: 18,
+            width: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.primaryColor,
+              color: AppColors.afghannetTurquoise,
             ),
           ),
         ],
@@ -550,10 +749,87 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     );
   }
 
-  String _firstLetter(String? value) {
-    final String text = value?.trim() ?? "";
+  Widget _buildCreateButton() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Obx(() {
+          final isLoading = formController.isLoading.value;
 
-    if (text.isEmpty) return "?";
+          return GestureDetector(
+            onTap: isLoading
+                ? null
+                : () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+
+                    formController.createAccount();
+                  },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 50,
+              width: double.infinity,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isLoading
+                      ? [
+                          AppColors.primarycolor2.withOpacity(0.55),
+                          AppColors.afghannetTurquoise.withOpacity(0.55),
+                        ]
+                      : const [
+                          AppColors.primarycolor2,
+                          AppColors.afghannetTurquoise,
+                        ],
+                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.afghannetTurquoise.withOpacity(0.18),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.add_card_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 7),
+                        NText(
+                          text: languageController.tr('CREATE_NOW'),
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ],
+                    ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  String _firstLetter(String? value) {
+    final text = value?.trim() ?? '';
+
+    if (text.isEmpty) {
+      return '?';
+    }
 
     return text.substring(0, 1).toUpperCase();
   }

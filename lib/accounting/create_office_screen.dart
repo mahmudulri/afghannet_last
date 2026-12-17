@@ -1,465 +1,686 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'package:afghannet/accounting/controllers/accounting_currency_controller.dart';
+import 'package:afghannet/accounting/controllers/create_office_controller.dart';
+import 'package:afghannet/global_controller/languages_controller.dart';
+import 'package:afghannet/helpers/language_changer.dart';
+import 'package:afghannet/utils/colors.dart';
+import 'package:afghannet/widgets/accountextfield.dart';
+import 'package:afghannet/widgets/custom_text.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
-import '../global_controller/languages_controller.dart';
-import '../widgets/accountextfield.dart';
-import '../widgets/drawer.dart';
-import 'controllers/accounting_currency_controller.dart';
-import 'controllers/create_office_controller.dart';
 
 class CreateOfficeScreen extends StatefulWidget {
-  CreateOfficeScreen({super.key});
+  const CreateOfficeScreen({super.key});
 
   @override
   State<CreateOfficeScreen> createState() => _CreateOfficeScreenState();
 }
 
 class _CreateOfficeScreenState extends State<CreateOfficeScreen> {
-  final languagesController = Get.find<LanguagesController>();
+  final LanguagesController languagesController =
+      Get.find<LanguagesController>();
 
-  final currencyController = Get.find<AccountingCurrencyController>();
+  final AccountingCurrencyController currencyController =
+      Get.find<AccountingCurrencyController>();
 
-  CreateOfficeController createOfficeController = Get.put(
+  final CreateOfficeController createOfficeController = Get.put(
     CreateOfficeController(),
   );
-
-  bool isActive = false;
 
   int selectedIndex = -1;
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final currencies =
+          currencyController.allcurrencylist.value.data?.currencies ?? [];
+
+      if (currencies.isEmpty && !currencyController.isLoading.value) {
+        await currencyController.fetchCurrencyList();
+      }
+
+      _syncSelectedCurrency();
+    });
   }
 
-  final box = GetStorage();
+  void _syncSelectedCurrency() {
+    final currentCode = createOfficeController.currencyController.text.trim();
+
+    if (currentCode.isEmpty) {
+      return;
+    }
+
+    final currencies =
+        currencyController.allcurrencylist.value.data?.currencies ?? [];
+
+    final index = currencies.indexWhere(
+      (currency) =>
+          currency.code?.toString().trim().toLowerCase() ==
+          currentCode.toLowerCase(),
+    );
+
+    if (index >= 0 && mounted) {
+      setState(() {
+        selectedIndex = index;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    var screenHeight = MediaQuery.of(context).size.height;
-    var screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Row(
+      resizeToAvoidBottomInset: true,
+      backgroundColor: AppColors.afghannetBackground,
+      appBar: _buildAppBar(),
+      body: SafeArea(
+        top: false,
+        child: Column(
           children: [
-            GestureDetector(
-              onTap: () {
-                currencyController.fetchCurrencyList();
-              },
-              child: Text(
-                languagesController.tr("ADD_NEW_OFFICE"),
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            Spacer(),
-            // CircleAvatar(
-            //   radius: 20,
-            //   backgroundColor: Colors.grey.shade100,
-
-            //   child: Image.asset("assets/icons/headphone.png", height: 25),
-            // ),
-            // SizedBox(width: 5),
-            // CircleAvatar(
-            //   radius: 20,
-            //   backgroundColor: Colors.grey.shade100,
-
-            //   child: Image.asset("assets/icons/bell.png", height: 25),
-            // ),
-            // SizedBox(width: 5),
-            GestureDetector(
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (context) {
-                    return AlertDialog(
-                      title: Text(languagesController.tr("LANGUAGES")),
-                      content: Container(
-                        height: 350,
-                        width: screenWidth,
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: languagesController.alllanguagedata.length,
-                          itemBuilder: (context, index) {
-                            final data =
-                                languagesController.alllanguagedata[index];
-                            return GestureDetector(
-                              onTap: () {
-                                final languageName = data["name"].toString();
-
-                                final matched = languagesController
-                                    .alllanguagedata
-                                    .firstWhere(
-                                      (lang) => lang["name"] == languageName,
-                                      orElse: () => {
-                                        "isoCode": "en",
-                                        "direction": "ltr",
-                                      },
-                                    );
-
-                                final languageISO = matched["isoCode"]!;
-                                final languageDirection = matched["direction"]!;
-
-                                // Store selected language & direction
-                                languagesController.changeLanguage(
-                                  languageName,
-                                );
-                                box.write("language", languageName);
-                                box.write("direction", languageDirection);
-
-                                // Set locale based on ISO
-                                Locale locale;
-                                switch (languageISO) {
-                                  case "fa":
-                                    locale = Locale("fa", "IR");
-                                    break;
-                                  case "ar":
-                                    locale = Locale("ar", "AE");
-                                    break;
-                                  case "ps":
-                                    locale = Locale("ps", "AF");
-                                    break;
-                                  case "tr":
-                                    locale = Locale("tr", "TR");
-                                    break;
-                                  case "bn":
-                                    locale = Locale("bn", "BD");
-                                    break;
-                                  case "en":
-                                  default:
-                                    locale = Locale("en", "US");
-                                }
-
-                                // Set app locale
-                                setState(() {
-                                  EasyLocalization.of(
-                                    context,
-                                  )!.setLocale(locale);
-                                });
-
-                                // Pop dialog
-                                Navigator.pop(context);
-
-                                print(
-                                  "🌐 Language changed to $languageName ($languageISO), Direction: $languageDirection",
-                                );
-                              },
-                              child: Container(
-                                margin: EdgeInsets.only(bottom: 5),
-                                height: 45,
-                                width: screenWidth,
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    width: 1,
-                                    color: Colors.grey.shade300,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Center(
-                                        child: Text(
-                                          languagesController
-                                              .alllanguagedata[index]["fullname"]
-                                              .toString(),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.grey.shade100,
-
-                child: Image.asset("assets/icons/gridmenu.png", height: 25),
-              ),
-            ),
-          ],
-        ),
-        scrolledUnderElevation: 0.0,
-        surfaceTintColor: Colors.white,
-        elevation: 0.0,
-        backgroundColor: Colors.white,
-        centerTitle: true,
-      ),
-      body: Container(
-        height: screenHeight,
-        width: screenWidth,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFFFFF), Color(0xFFC5E3FF)],
-          ),
-        ),
-
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 13, vertical: 5),
-          child: Container(
-            margin: EdgeInsets.only(bottom: 60),
-            // decoration: BoxDecoration(
-            //   color: Colors.white,
-            //   borderRadius: BorderRadius.circular(12),
-            //   boxShadow: [
-            //     BoxShadow(
-            //       color: Colors.black12,
-            //       blurRadius: 10,
-            //       spreadRadius: 2,
-            //       offset: Offset(0, 4),
-            //     ),
-            //   ],
-            // ),
-            child: Padding(
-              padding: EdgeInsets.only(top: 8, left: 8, right: 8),
+            Expanded(
               child: ListView(
-                physics: BouncingScrollPhysics(),
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
                 children: [
-                  SizedBox(height: 10),
-                  Accountextfield(
-                    controller: createOfficeController.nameController,
-                    label: languagesController.tr("NAME"),
-                    hint: languagesController.tr("NAME_OF_THE_OFFICE"),
-
-                    height: 55,
-                  ),
-                  SizedBox(height: 20),
-                  Accountextfield(
-                    controller: createOfficeController.defaultnameController,
-                    label: languagesController.tr("DEFAULT_ACCOUNT_NAME"),
-                    hint: languagesController.tr("ENTER_DEFAULT_ACCOUNT_NAME"),
-
-                    height: 55,
-                  ),
-
-                  SizedBox(height: 20),
-
-                  Accountextfield(
-                    keyboardType: TextInputType.number,
-                    controller: createOfficeController.phoneController,
-                    label: languagesController.tr("PHONE_NUMBER"),
-                    hint: languagesController.tr("ENTER_PHONE_NUMBER"),
-
-                    height: 55,
-                  ),
-
-                  SizedBox(height: 20),
-
-                  Accountextfield(
-                    controller: createOfficeController.idController,
-                    label: languagesController.tr("ID_NUMBER"),
-                    hint: languagesController.tr("ENTER_ID_NUMBER"),
-
-                    height: 55,
-                  ),
-
-                  SizedBox(height: 20),
-
-                  Accountextfield(
-                    controller: createOfficeController.locationController,
-                    label: languagesController.tr("LOCATION"),
-                    hint: languagesController.tr("ENTER_LOCATION"),
-
-                    height: 55,
-                  ),
-
-                  SizedBox(height: 20),
-
-                  Accountextfield(
-                    controller: createOfficeController.addressController,
-                    label: languagesController.tr("ADDRESS"),
-                    hint: languagesController.tr("ENTER_ADDRESS"),
-
-                    height: 100,
-                    maxLines: 4,
-                  ),
-
-                  SizedBox(height: 10),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Text(
-                        languagesController.tr("IN_ACTIVE"),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      SizedBox(width: 5),
-                      Transform.scale(
-                        scale: 0.85, // আগে 1.3 ছিল
-                        child: Switch(
-                          value: createOfficeController.isactive.value,
-                          activeThumbColor: Colors.green,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          onChanged: (value) {
-                            setState(() {
-                              isActive = value;
-                              createOfficeController.isactive.value = value;
-                            });
-                          },
-                        ),
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        languagesController.tr("ACTIVE"),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 10),
-
-                  Accountextfield(
-                    controller: createOfficeController.notesController,
-                    label: languagesController.tr("NOTES"),
-                    hint: languagesController.tr("ENTER_NOTES"),
-
-                    height: 120,
-                    maxLines: 5,
-                  ),
-
-                  SizedBox(height: 8),
-                  Text(
-                    languagesController.tr("CURRENCY"),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                  ),
-                  SizedBox(height: 8),
-                  Container(
-                    height: 40,
-                    width: screenWidth,
-
-                    child: Obx(
-                      () => currencyController.isLoading.value == false
-                          ? ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: currencyController
-                                  .allcurrencylist
-                                  .value
-                                  .data!
-                                  .currencies!
-                                  .length,
-                              itemBuilder: (context, index) {
-                                final data = currencyController
-                                    .allcurrencylist
-                                    .value
-                                    .data!
-                                    .currencies![index];
-
-                                final bool isSelected = selectedIndex == index;
-                                return GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      selectedIndex = index;
-                                      createOfficeController
-                                          .currencyController
-                                          .text = data.code
-                                          .toString();
-                                    });
-                                  },
-                                  child: Container(
-                                    margin: EdgeInsets.only(right: 5),
-                                    decoration: BoxDecoration(
-                                      border: Border.all(
-                                        width: 1,
-                                        color: isSelected
-                                            ? Color(0xffD850E7)
-                                            : Colors.grey.shade300,
-                                      ),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          data.code.toString(),
-                                          style: TextStyle(
-                                            fontSize: 15,
-
-                                            color: Colors.grey.shade700,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            )
-                          : SizedBox(),
-                    ),
-                  ),
-                  SizedBox(height: 20),
-
-                  Accountextfield(
-                    keyboardType: TextInputType.number,
-                    controller: createOfficeController.amountController,
-                    label: languagesController.tr("OPENING_BALANCE"),
-                    hint: languagesController.tr("ENTER_OPENING_BALANCE"),
-
-                    height: 55,
-                  ),
-
-                  SizedBox(height: 10),
-                  Obx(
-                    () => GestureDetector(
-                      onTap: () {
-                        createOfficeController.createnow();
-                      },
-                      child: Container(
-                        height: 55,
-                        width: screenWidth,
-                        decoration: BoxDecoration(
-                          image: DecorationImage(
-                            image: AssetImage("assets/svg/abutton.webp"),
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            createOfficeController.isLoading.value == false
-                                ? languagesController.tr("CREATE_OFFICE_NOW")
-                                : languagesController.tr("PLEASE_WAIT"),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _buildIntroCard(),
+                  const SizedBox(height: 10),
+                  _buildOfficeInformationCard(),
+                  const SizedBox(height: 10),
+                  _buildStatusCard(),
+                  const SizedBox(height: 10),
+                  _buildCurrencyCard(),
+                  const SizedBox(height: 10),
+                  _buildOpeningBalanceCard(),
+                  const SizedBox(height: 10),
+                  _buildNotesCard(),
                 ],
               ),
             ),
+            _buildCreateButton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 58,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.white,
+      backgroundColor: Colors.white,
+      titleSpacing: 12,
+      title: Row(
+        children: [
+          _appBarButton(icon: Icons.arrow_back_rounded, onTap: Get.back),
+          const SizedBox(width: 10),
+          Expanded(
+            child: NText(
+              text: languagesController.tr("ADD_NEW_OFFICE"),
+              color: AppColors.primaryColor,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: AppColors.afghannetBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primaryColor.withOpacity(0.05),
+              ),
+            ),
+            child: const LanguageSelectorButton(size: 38, iconSize: 21),
+          ),
+        ],
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          height: 1,
+          color: AppColors.primaryColor.withOpacity(0.045),
+        ),
+      ),
+    );
+  }
+
+  Widget _appBarButton({required IconData icon, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 38,
+        width: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.afghannetBackground,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.afghannetTurquoise.withOpacity(0.10),
           ),
         ),
+        child: Icon(icon, color: AppColors.primaryColor, size: 21),
+      ),
+    );
+  }
+
+  Widget _buildIntroCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.14),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 44,
+            width: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.add_business_rounded,
+              color: Colors.white,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NText(
+                  text: languagesController.tr("ADD_NEW_OFFICE"),
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                NText(
+                  text: languagesController.tr("OFFICE"),
+                  color: Colors.white.withOpacity(0.68),
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            height: 34,
+            width: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.business_outlined,
+              color: Colors.white,
+              size: 17,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOfficeInformationCard() {
+    return _sectionCard(
+      icon: Icons.business_outlined,
+      title: languagesController.tr("OFFICE"),
+      child: Column(
+        children: [
+          Accountextfield(
+            controller: createOfficeController.nameController,
+            label: languagesController.tr("NAME"),
+            hint: languagesController.tr("NAME_OF_THE_OFFICE"),
+            height: 55,
+          ),
+          const SizedBox(height: 14),
+          Accountextfield(
+            controller: createOfficeController.defaultnameController,
+            label: languagesController.tr("DEFAULT_ACCOUNT_NAME"),
+            hint: languagesController.tr("ENTER_DEFAULT_ACCOUNT_NAME"),
+            height: 55,
+          ),
+          const SizedBox(height: 14),
+          Accountextfield(
+            keyboardType: TextInputType.phone,
+            controller: createOfficeController.phoneController,
+            label: languagesController.tr("PHONE_NUMBER"),
+            hint: languagesController.tr("ENTER_PHONE_NUMBER"),
+            height: 55,
+          ),
+          const SizedBox(height: 14),
+          Accountextfield(
+            controller: createOfficeController.idController,
+            label: languagesController.tr("ID_NUMBER"),
+            hint: languagesController.tr("ENTER_ID_NUMBER"),
+            height: 55,
+          ),
+          const SizedBox(height: 14),
+          Accountextfield(
+            controller: createOfficeController.locationController,
+            label: languagesController.tr("LOCATION"),
+            hint: languagesController.tr("ENTER_LOCATION"),
+            height: 55,
+          ),
+          const SizedBox(height: 14),
+          Accountextfield(
+            controller: createOfficeController.addressController,
+            label: languagesController.tr("ADDRESS"),
+            hint: languagesController.tr("ENTER_ADDRESS"),
+            height: 96,
+            maxLines: 4,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusCard() {
+    return _sectionCard(
+      icon: Icons.toggle_on_outlined,
+      title: languagesController.tr("ACTIVE"),
+      child: Obx(() {
+        final isActive = createOfficeController.isactive.value;
+
+        return GestureDetector(
+          onTap: () {
+            createOfficeController.isactive.value = !isActive;
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.fromLTRB(11, 9, 9, 9),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? AppColors.afghannetTurquoise.withOpacity(0.07)
+                  : AppColors.primaryColor.withOpacity(0.035),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: isActive
+                    ? AppColors.afghannetTurquoise.withOpacity(0.16)
+                    : AppColors.primaryColor.withOpacity(0.055),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  height: 34,
+                  width: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? AppColors.afghannetTurquoise.withOpacity(0.12)
+                        : AppColors.afghannetBackground,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    isActive
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.pause_circle_outline_rounded,
+                    color: isActive
+                        ? AppColors.afghannetTurquoise
+                        : AppColors.fontColor,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: NText(
+                    text: isActive
+                        ? languagesController.tr("ACTIVE")
+                        : languagesController.tr("IN_ACTIVE"),
+                    color: isActive
+                        ? AppColors.afghannetTurquoise
+                        : AppColors.primaryColor,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Switch(
+                  value: isActive,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AppColors.afghannetTurquoise,
+                  inactiveThumbColor: Colors.white,
+                  inactiveTrackColor: AppColors.fontColor.withOpacity(0.24),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: (value) {
+                    createOfficeController.isactive.value = value;
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildCurrencyCard() {
+    return _sectionCard(
+      icon: Icons.currency_exchange_rounded,
+      title: languagesController.tr("CURRENCY"),
+      trailing: GestureDetector(
+        onTap: () async {
+          await currencyController.fetchCurrencyList();
+          _syncSelectedCurrency();
+        },
+        child: Container(
+          height: 30,
+          width: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.afghannetBackground,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: const Icon(
+            Icons.refresh_rounded,
+            size: 16,
+            color: AppColors.afghannetTurquoise,
+          ),
+        ),
+      ),
+      child: Obx(() {
+        final currencies =
+            currencyController.allcurrencylist.value.data?.currencies ?? [];
+
+        if (currencyController.isLoading.value && currencies.isEmpty) {
+          return Container(
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.primaryColor.withOpacity(0.035),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const SizedBox(
+              height: 18,
+              width: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.afghannetTurquoise,
+              ),
+            ),
+          );
+        }
+
+        if (currencies.isEmpty) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+            decoration: BoxDecoration(
+              color: AppColors.primaryColor.withOpacity(0.035),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primaryColor.withOpacity(0.055),
+              ),
+            ),
+            child: NText(
+              text: languagesController.tr("NO_CURRENCIES_FOUND"),
+              color: AppColors.fontColor,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        return SizedBox(
+          height: 42,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: currencies.length,
+            separatorBuilder: (context, index) {
+              return const SizedBox(width: 7);
+            },
+            itemBuilder: (context, index) {
+              final currency = currencies[index];
+
+              final code = currency.code?.toString().trim().isNotEmpty == true
+                  ? currency.code.toString().trim()
+                  : "--";
+
+              final isSelected = selectedIndex == index;
+
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    selectedIndex = index;
+                  });
+
+                  createOfficeController.currencyController.text = code;
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  constraints: const BoxConstraints(minWidth: 64),
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primaryColor
+                        : AppColors.primaryColor.withOpacity(0.035),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.primaryColor
+                          : AppColors.primaryColor.withOpacity(0.055),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isSelected) ...[
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      NText(
+                        text: code,
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.primaryColor,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildOpeningBalanceCard() {
+    return _sectionCard(
+      icon: Icons.account_balance_wallet_outlined,
+      title: languagesController.tr("OPENING_BALANCE"),
+      child: Accountextfield(
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
+        ),
+        controller: createOfficeController.amountController,
+        label: languagesController.tr("OPENING_BALANCE"),
+        hint: languagesController.tr("ENTER_OPENING_BALANCE"),
+        height: 55,
+      ),
+    );
+  }
+
+  Widget _buildNotesCard() {
+    return _sectionCard(
+      icon: Icons.notes_rounded,
+      title: languagesController.tr("NOTES"),
+      child: Accountextfield(
+        controller: createOfficeController.notesController,
+        label: languagesController.tr("NOTES"),
+        hint: languagesController.tr("ENTER_NOTES"),
+        height: 110,
+        maxLines: 5,
+      ),
+    );
+  }
+
+  Widget _sectionCard({
+    required IconData icon,
+    required String title,
+    required Widget child,
+    Widget? trailing,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: AppColors.primaryColor.withOpacity(0.055)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                height: 32,
+                width: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.afghannetTurquoise.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  size: 16,
+                  color: AppColors.afghannetTurquoise,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: NText(
+                  text: title,
+                  color: AppColors.primaryColor,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (trailing != null) trailing,
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCreateButton() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Obx(() {
+          final isLoading = createOfficeController.isLoading.value;
+
+          return GestureDetector(
+            onTap: isLoading
+                ? null
+                : () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    createOfficeController.createnow();
+                  },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 50,
+              width: double.infinity,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isLoading
+                      ? [
+                          AppColors.primarycolor2.withOpacity(0.55),
+                          AppColors.afghannetTurquoise.withOpacity(0.55),
+                        ]
+                      : const [
+                          AppColors.primarycolor2,
+                          AppColors.afghannetTurquoise,
+                        ],
+                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.afghannetTurquoise.withOpacity(0.18),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.add_business_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 7),
+                        NText(
+                          text: languagesController.tr("CREATE_OFFICE_NOW"),
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ],
+                    ),
+            ),
+          );
+        }),
       ),
     );
   }

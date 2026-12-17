@@ -11,7 +11,6 @@ import 'package:afghannet/global_controller/languages_controller.dart';
 import 'package:afghannet/utils/colors.dart';
 import 'package:afghannet/widgets/bottomsheet.dart';
 import 'package:afghannet/widgets/drawer.dart';
-
 import '../controllers/dashboard_controller.dart';
 import '../controllers/drawer_controller.dart';
 import '../global_controller/page_controller.dart';
@@ -20,33 +19,26 @@ import '../screens/hawala_list_screen.dart';
 import '../screens/hawala_rates_screen.dart';
 import '../screens/receipts_screen.dart';
 import '../screens/loan_screen.dart';
-import '../screens/welcomescreen.dart';
 import '../screens/withdraw_screen.dart';
-import '../widgets/button.dart';
 import '../widgets/menuiconwidget.dart';
-import '../widgets/payment_button.dart';
 import 'transactions.dart';
 
 class TransactionsType extends StatefulWidget {
   TransactionsType({super.key});
-
   @override
   State<TransactionsType> createState() => _TransactionsTypeState();
 }
 
 class _TransactionsTypeState extends State<TransactionsType> {
   final Mypagecontroller mypagecontroller = Get.find();
-
   final transactionController = Get.find<TransactionController>();
   LanguagesController languagesController = Get.put(LanguagesController());
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final dashboardController = Get.find<DashboardController>();
   MyDrawerController drawerController = Get.put(MyDrawerController());
-
   @override
   void initState() {
     super.initState();
-
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Color(0xFFFBF9FD),
@@ -81,7 +73,6 @@ class _TransactionsTypeState extends State<TransactionsType> {
       _showDeactivatedMessage();
       return;
     }
-
     mypagecontroller.changePage(page, isMainPage: false);
   }
 
@@ -91,11 +82,11 @@ class _TransactionsTypeState extends State<TransactionsType> {
       resizeToAvoidBottomInset: false,
       key: _scaffoldKey,
       backgroundColor: const Color(0xFFFBF9FD),
+      drawer: const MyDrawer(),
       body: SafeArea(
         child: Column(
           children: [
             _buildHeader(),
-
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -128,7 +119,6 @@ class _TransactionsTypeState extends State<TransactionsType> {
                 .data
                 ?.userInfo
                 ?.profileImageUrl;
-
             return Container(
               height: 46,
               width: 46,
@@ -160,9 +150,7 @@ class _TransactionsTypeState extends State<TransactionsType> {
                   : null,
             );
           }),
-
           const SizedBox(width: 12),
-
           Expanded(
             child: Obx(
               () => KText(
@@ -173,13 +161,12 @@ class _TransactionsTypeState extends State<TransactionsType> {
               ),
             ),
           ),
-
           Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () {
-                CustomFullScreenSheet.show(context);
+                _scaffoldKey.currentState?.openDrawer();
               },
               child: Ink(
                 width: 42,
@@ -221,54 +208,42 @@ class _TransactionsTypeState extends State<TransactionsType> {
             accentColor: const Color(0xff04B75D),
             onTap: () => _openPage(ReceiptsScreen()),
           ),
-
           _divider(),
-
           _buildMenuRow(
             buttonName: languagesController.tr("REQUES_LOAN_BALANCE"),
             imagelink: "assets/icons/transactionsicon.png",
             accentColor: const Color(0xff3498db),
             onTap: () => _openPage(RequestLoanScreen()),
           ),
-
           _divider(),
-
           _buildMenuRow(
             buttonName: languagesController.tr("HAWALA"),
             imagelink: "assets/icons/exchange.png",
             accentColor: const Color(0xffFE8F2D),
             onTap: () => _openPage(HawalaListScreen()),
           ),
-
           _divider(),
-
           _buildMenuRow(
             buttonName: languagesController.tr("HAWALA_RATES"),
             imagelink: "assets/icons/exchange-rate.png",
             accentColor: const Color(0xff4B7AFC),
             onTap: () => _openPage(HawalaCurrencyScreen()),
           ),
-
           _divider(),
-
           _buildMenuRow(
             buttonName: languagesController.tr("BALANCE_TRANSACTIONS"),
             imagelink: "assets/icons/transactionsicon.png",
             accentColor: const Color(0xffDE4B5E),
             onTap: () => _openPage(Transactions()),
           ),
-
           _divider(),
-
           _buildMenuRow(
             buttonName: languagesController.tr("TRANSFER_COMISSION_TO_BALANCE"),
             imagelink: "assets/icons/transactionsicon.png",
             accentColor: const Color(0xff9B59B6),
             onTap: () => _openPage(CommissionTransferScreen()),
           ),
-
           _divider(),
-
           _buildMenuRow(
             buttonName: languagesController.tr("WITHDRAW"),
             imagelink: "assets/icons/wallet.png",
@@ -309,9 +284,7 @@ class _TransactionsTypeState extends State<TransactionsType> {
                   fit: BoxFit.contain,
                 ),
               ),
-
               const SizedBox(width: 13),
-
               Expanded(
                 child: Text(
                   buttonName,
@@ -325,9 +298,7 @@ class _TransactionsTypeState extends State<TransactionsType> {
                   ),
                 ),
               ),
-
               const SizedBox(width: 10),
-
               Icon(
                 Icons.chevron_right_rounded,
                 size: 23,

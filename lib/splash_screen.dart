@@ -23,45 +23,42 @@ class _SplashScreenState extends State<SplashScreen> {
     // Default language is now English
     String languageShortName = box.read("language") ?? "En";
 
-    // Find selected language details from the list
+    /// Find language information
     final matchedLang = languagesController.alllanguagedata.firstWhere(
       (lang) => lang["name"] == languageShortName,
-      orElse: () => {"isoCode": "en", "direction": "ltr"},
+      orElse: () => {
+        "name": "En",
+        "fullname": "English",
+        "isoCode": "en",
+        "region": "US",
+        "direction": "ltr",
+      },
     );
 
-    final isoCode = matchedLang["isoCode"] ?? "en";
-    final direction = matchedLang["direction"] ?? "ltr";
+    final String isoCode = matchedLang["isoCode"] ?? "en";
 
-    box.write("language", languageShortName);
-    box.write("direction", direction);
+    final String region = matchedLang["region"] ?? "US";
+
+    final String direction = matchedLang["direction"] ?? "ltr";
+
+    /// Save language information
+    await box.write("language", languageShortName);
+
+    await box.write("language_iso", isoCode);
+
+    await box.write("language_region", region);
+
+    await box.write("direction", direction);
 
     languagesController.changeLanguage(languageShortName);
 
-    Locale locale;
-    switch (isoCode) {
-      case "fa":
-        locale = Locale("fa", "IR");
-        break;
-      case "en":
-        locale = Locale("en", "US");
-        break;
-      case "ar":
-        locale = Locale("ar", "AE");
-        break;
-      case "ps":
-        locale = Locale("ps", "AF");
-        break;
-      case "tr":
-        locale = Locale("tr", "TR");
-        break;
-      case "bn":
-        locale = Locale("bn", "BD");
-        break;
-      default:
-        locale = Locale("en", "US");
-    }
+    final Locale locale = Locale(isoCode, region);
 
-    EasyLocalization.of(context)!.setLocale(locale);
+    if (!mounted) return;
+
+    await EasyLocalization.of(context)!.setLocale(locale);
+
+    print("🌐 API Language: ${box.read("language_iso")}");
 
     if (box.read('userToken') == null) {
       Get.offAllNamed(welcomescreen);

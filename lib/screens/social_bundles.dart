@@ -234,26 +234,6 @@ class _SocialBundlesState extends State<SocialBundles> {
               ),
             ),
           ),
-
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                // mypagecontroller.openDrawer();
-              },
-              borderRadius: BorderRadius.circular(14),
-              child: Ink(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFEDE8F0)),
-                ),
-                child: Center(child: MenuiconWIdget()),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -505,7 +485,6 @@ class _SocialdialogBoxState extends State<SocialdialogBox> {
   final confirmPinController = Get.find<ConfirmPinController>();
 
   final box = GetStorage();
-  final FocusNode _focusNode = FocusNode();
 
   final LanguagesController languagesController = Get.put(
     LanguagesController(),
@@ -536,417 +515,425 @@ class _SocialdialogBoxState extends State<SocialdialogBox> {
         () => confirmPinController.isLoading.value == false
             ? ClipRRect(
                 borderRadius: BorderRadius.circular(24),
-                child: ListView(
+                child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.all(16),
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withOpacity(.07),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: AppColors.primaryColor.withOpacity(.16),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(15),
-                              border: Border.all(
-                                color: AppColors.primaryColor.withOpacity(.10),
-                              ),
-                            ),
-                            child: CachedNetworkImage(
-                              imageUrl: widget.imagelink.toString(),
-                              fit: BoxFit.contain,
-                              errorWidget: (_, __, ___) => const Icon(
-                                Icons.business_outlined,
-                                color: Color(0xFFA39CA8),
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 11),
-
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.companyname.toString(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF342E39),
-                                  ),
-                                ),
-
-                                const SizedBox(height: 4),
-
-                                Text(
-                                  widget.title.toString(),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    height: 1.25,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF746D7A),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF4F4),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.south_west_rounded,
-                                  size: 15,
-                                  color: Color(0xFFE24B4A),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        languagesController.tr("BUY"),
-                                        style: const TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFFB66B6B),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Row(
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              widget.buyingprice.toString(),
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w800,
-                                                color: Color(0xFFB94242),
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            " ${box.read("currency_code")}",
-                                            style: const TextStyle(
-                                              fontSize: 8.5,
-                                              color: Color(0xFFB66B6B),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryColor.withOpacity(.07),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.primaryColor.withOpacity(.16),
                           ),
                         ),
-
-                        const SizedBox(width: 8),
-
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEEF9F4),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.north_east_rounded,
-                                  size: 15,
-                                  color: Color(0xFF1D9E75),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        languagesController.tr("SALE"),
-                                        style: const TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF65A58F),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Row(
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              widget.sellingprice.toString(),
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w800,
-                                                color: Color(0xFF187D5E),
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            " ${box.read("currency_code")}",
-                                            style: const TextStyle(
-                                              fontSize: 8.5,
-                                              color: Color(0xFF65A58F),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    Container(
-                      height: 50,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFEDE8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.badge_outlined,
-                            color: AppColors.primaryColor,
-                            size: 19,
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: TextField(
-                              controller: confirmPinController.numberController,
-                              decoration: InputDecoration(
-                                border: InputBorder.none,
-                                hintText: languagesController.tr("ENTER_ID"),
-                                hintStyle: const TextStyle(
-                                  color: Color(0xFFA39CA8),
-                                  fontSize: 13,
-                                ),
-                              ),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF443E49),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 9),
-
-                    Container(
-                      height: 50,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFEDE8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.lock_outline_rounded,
-                            color: AppColors.primaryColor,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              maxLength: 4,
-                              controller: confirmPinController.pinController,
-                              keyboardType: TextInputType.phone,
-                              textAlign: TextAlign.center,
-                              obscureText: true,
-                              decoration: InputDecoration(
-                                counterText: '',
-                                hintText: languagesController.tr("PIN"),
-                                hintStyle: const TextStyle(
-                                  color: Color(0xFFA39CA8),
-                                  fontSize: 12,
-                                ),
-                                border: InputBorder.none,
-                              ),
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: GestureDetector(
-                            onTap: () {
-                              if (confirmPinController
-                                  .numberController
-                                  .text
-                                  .isEmpty) {
-                                Fluttertoast.showToast(
-                                  msg: languagesController.tr("ENTER_ID"),
-                                  toastLength: Toast.LENGTH_SHORT,
-                                  gravity: ToastGravity.TOP,
-                                  timeInSecForIosWeb: 1,
-                                  backgroundColor: Colors.black,
-                                  textColor: Colors.white,
-                                  fontSize: 16.0,
-                                );
-                                return;
-                              }
-
-                              if (confirmPinController
-                                  .pinController
-                                  .text
-                                  .isEmpty) {
-                                Fluttertoast.showToast(
-                                  msg: languagesController.tr("ENTER_YOUR_PIN"),
-                                  toastLength: Toast.LENGTH_SHORT,
-                                  gravity: ToastGravity.TOP,
-                                  timeInSecForIosWeb: 1,
-                                  backgroundColor: Colors.black,
-                                  textColor: Colors.white,
-                                  fontSize: 16.0,
-                                );
-                                return;
-                              }
-
-                              print("ready for recharge...");
-
-                              confirmPinController.placeOrder(context);
-                            },
-                            child: Container(
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryColor,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primaryColor.withOpacity(
-                                      .18,
-                                    ),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.check_circle_outline_rounded,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    languagesController.tr("CONFIRMATION"),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(width: 9),
-
-                        Expanded(
-                          flex: 2,
-                          child: GestureDetector(
-                            onTap: () {
-                              Navigator.pop(context);
-                            },
-                            child: Container(
-                              height: 48,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(15),
                                 border: Border.all(
-                                  color: const Color(0xFFE1DCE4),
+                                  color: AppColors.primaryColor.withOpacity(
+                                    .10,
+                                  ),
                                 ),
                               ),
+                              child: CachedNetworkImage(
+                                imageUrl: widget.imagelink.toString(),
+                                fit: BoxFit.contain,
+                                errorWidget: (_, __, ___) => const Icon(
+                                  Icons.business_outlined,
+                                  color: Color(0xFFA39CA8),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(width: 11),
+
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.companyname.toString(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF342E39),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 4),
+
+                                  Text(
+                                    widget.title.toString(),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF746D7A),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF4F4),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Icon(
-                                    Icons.close_rounded,
-                                    color: Color(0xFF756E7B),
-                                    size: 18,
+                                    Icons.south_west_rounded,
+                                    size: 15,
+                                    color: Color(0xFFE24B4A),
                                   ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    languagesController.tr("CANCEL"),
-                                    style: const TextStyle(
-                                      color: Color(0xFF756E7B),
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          languagesController.tr("BUY"),
+                                          style: const TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFFB66B6B),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                widget.buyingprice.toString(),
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Color(0xFFB94242),
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              " ${box.read("currency_code")}",
+                                              style: const TextStyle(
+                                                fontSize: 8.5,
+                                                color: Color(0xFFB66B6B),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
+
+                          const SizedBox(width: 8),
+
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEEF9F4),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.north_east_rounded,
+                                    size: 15,
+                                    color: Color(0xFF1D9E75),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          languagesController.tr("SALE"),
+                                          style: const TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF65A58F),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                widget.sellingprice.toString(),
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Color(0xFF187D5E),
+                                                ),
+                                              ),
+                                            ),
+                                            Text(
+                                              " ${box.read("currency_code")}",
+                                              style: const TextStyle(
+                                                fontSize: 8.5,
+                                                color: Color(0xFF65A58F),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      Container(
+                        height: 50,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFEDE8F0)),
                         ),
-                      ],
-                    ),
-                  ],
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.badge_outlined,
+                              color: AppColors.primaryColor,
+                              size: 19,
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: TextField(
+                                controller:
+                                    confirmPinController.numberController,
+                                decoration: InputDecoration(
+                                  border: InputBorder.none,
+                                  hintText: languagesController.tr("ENTER_ID"),
+                                  hintStyle: const TextStyle(
+                                    color: Color(0xFFA39CA8),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF443E49),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 9),
+
+                      Container(
+                        height: 50,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFEDE8F0)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.lock_outline_rounded,
+                              color: AppColors.primaryColor,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                maxLength: 4,
+                                controller: confirmPinController.pinController,
+                                keyboardType: TextInputType.phone,
+                                textAlign: TextAlign.center,
+                                obscureText: true,
+                                decoration: InputDecoration(
+                                  counterText: '',
+                                  hintText: languagesController.tr("PIN"),
+                                  hintStyle: const TextStyle(
+                                    color: Color(0xFFA39CA8),
+                                    fontSize: 12,
+                                  ),
+                                  border: InputBorder.none,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: GestureDetector(
+                              onTap: () {
+                                if (confirmPinController
+                                    .numberController
+                                    .text
+                                    .isEmpty) {
+                                  Fluttertoast.showToast(
+                                    msg: languagesController.tr("ENTER_ID"),
+                                    toastLength: Toast.LENGTH_SHORT,
+                                    gravity: ToastGravity.TOP,
+                                    timeInSecForIosWeb: 1,
+                                    backgroundColor: Colors.black,
+                                    textColor: Colors.white,
+                                    fontSize: 16.0,
+                                  );
+                                  return;
+                                }
+
+                                if (confirmPinController
+                                    .pinController
+                                    .text
+                                    .isEmpty) {
+                                  Fluttertoast.showToast(
+                                    msg: languagesController.tr(
+                                      "ENTER_YOUR_PIN",
+                                    ),
+                                    toastLength: Toast.LENGTH_SHORT,
+                                    gravity: ToastGravity.TOP,
+                                    timeInSecForIosWeb: 1,
+                                    backgroundColor: Colors.black,
+                                    textColor: Colors.white,
+                                    fontSize: 16.0,
+                                  );
+                                  return;
+                                }
+
+                                print("ready for recharge...");
+
+                                confirmPinController.placeOrder(context);
+                              },
+                              child: Container(
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryColor,
+                                  borderRadius: BorderRadius.circular(14),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primaryColor.withOpacity(
+                                        .18,
+                                      ),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.check_circle_outline_rounded,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      languagesController.tr("CONFIRMATION"),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(width: 9),
+
+                          Expanded(
+                            flex: 2,
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.pop(context);
+                              },
+                              child: Container(
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: const Color(0xFFE1DCE4),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.close_rounded,
+                                      color: Color(0xFF756E7B),
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      languagesController.tr("CANCEL"),
+                                      style: const TextStyle(
+                                        color: Color(0xFF756E7B),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               )
             : Center(

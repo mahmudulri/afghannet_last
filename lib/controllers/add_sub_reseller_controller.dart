@@ -21,21 +21,30 @@ final SubresellerController subresellerController = Get.put(
 final LanguagesController languagesController = Get.put(LanguagesController());
 
 class AddSubResellerController extends GetxController {
-  // ---------- Images ----------
+  // =========================================================
+  // IMAGES
+  // =========================================================
+
   var selectedImagePath = ''.obs;
   File? imageFile;
 
   var selectedIdentityPath = ''.obs;
   var selectedExtraProofPath = ''.obs;
 
-  // ---------- IDs / dropdown ----------
+  // =========================================================
+  // IDS / DROPDOWNS
+  // =========================================================
+
   var groupId = ''.obs;
   var countryId = ''.obs;
   var provinceId = ''.obs;
   var districtID = ''.obs;
   var currencyID = ''.obs;
 
-  // ---------- Text inputs ----------
+  // =========================================================
+  // TEXT INPUTS
+  // =========================================================
+
   TextEditingController resellerNameController = TextEditingController();
   TextEditingController contactNameController = TextEditingController();
   TextEditingController emailController = TextEditingController();
@@ -93,6 +102,39 @@ class AddSubResellerController extends GetxController {
   }
 
   // =========================================================
+  // CREATE WELCOME MESSAGE
+  // =========================================================
+
+  String _buildWelcomeMessage({
+    required String phone,
+    required String pin,
+    required String password,
+  }) {
+    final String displayPin = pin.trim().isNotEmpty
+        ? pin.trim()
+        : languagesController.tr("NOT_SET");
+
+    final String displayPassword = password.trim().isNotEmpty
+        ? password.trim()
+        : languagesController.tr("NOT_SET");
+
+    return '''
+🎉 ${languagesController.tr("WELCOME_TO_RESELLER_NETWORK")}
+
+${languagesController.tr("SUB_RESELLER_ACCOUNT_CREATED_MESSAGE")}
+
+📱 ${languagesController.tr("PHONE_NUMBER")}: $phone
+🔐 ${languagesController.tr("PIN")}: $displayPin
+🔑 ${languagesController.tr("PASSWORD")}: $displayPassword
+
+${languagesController.tr("KEEP_LOGIN_CREDENTIALS_SECURE")}
+
+${languagesController.tr("THANK_YOU_FOR_CHOOSING_US")} 🌟
+'''
+        .trim();
+  }
+
+  // =========================================================
   // SUCCESS DIALOG
   // =========================================================
 
@@ -101,27 +143,19 @@ class AddSubResellerController extends GetxController {
     required String pin,
     required String password,
   }) {
-    final String displayPin = pin.trim().isNotEmpty ? pin.trim() : "Not Set";
-
-    final String displayPassword = password.trim().isNotEmpty
-        ? password
-        : "Not Set";
-
-    final String shareText =
-        '''
-Sub Reseller Account Created Successfully
-
-Phone Number: $phone
-PIN: $displayPin
-Password: $displayPassword
-''';
+    final String message = _buildWelcomeMessage(
+      phone: phone,
+      pin: pin,
+      password: password,
+    );
 
     Get.dialog(
       Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         child: Container(
           width: double.infinity,
+          constraints: const BoxConstraints(maxWidth: 500),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -129,7 +163,7 @@ Password: $displayPassword
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(.12),
-                blurRadius: 30,
+                blurRadius: 28,
                 offset: const Offset(0, 12),
               ),
             ],
@@ -137,93 +171,71 @@ Password: $displayPassword
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ---------------- SUCCESS ICON ----------------
+              // =====================================================
+              // SUCCESS ICON
+              // =====================================================
               Container(
-                width: 72,
-                height: 72,
+                width: 74,
+                height: 74,
                 decoration: BoxDecoration(
                   color: Colors.green.withOpacity(.10),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.check_circle_rounded,
-                  size: 48,
+                  size: 50,
                   color: Colors.green,
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              // ---------------- TITLE ----------------
-              const Text(
-                "Account Created",
+              // =====================================================
+              // TITLE
+              // =====================================================
+              Text(
+                languagesController.tr("ACCOUNT_CREATED_SUCCESSFULLY"),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
+                style: const TextStyle(
+                  fontSize: 19,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF2E2833),
                 ),
               ),
 
-              const SizedBox(height: 7),
+              const SizedBox(height: 16),
 
-              const Text(
-                "Sub reseller account has been created successfully.",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.5,
-                  color: Color(0xFF8F8895),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // ---------------- CREDENTIAL BOX ----------------
+              // =====================================================
+              // MESSAGE BODY
+              // =====================================================
               Container(
                 width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 360),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8F7F9),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: const Color(0xFFEDE8F0)),
                 ),
-                child: Column(
-                  children: [
-                    _credentialRow(
-                      icon: Icons.phone_android_rounded,
-                      title: "Phone Number",
-                      value: phone,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: SelectableText(
+                    message,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.65,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF4A444F),
                     ),
-
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Divider(height: 1, color: Color(0xFFE9E5EB)),
-                    ),
-
-                    _credentialRow(
-                      icon: Icons.pin_rounded,
-                      title: "PIN",
-                      value: displayPin,
-                    ),
-
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Divider(height: 1, color: Color(0xFFE9E5EB)),
-                    ),
-
-                    _credentialRow(
-                      icon: Icons.lock_outline_rounded,
-                      title: "Password",
-                      value: displayPassword,
-                    ),
-                  ],
+                  ),
                 ),
               ),
 
               const SizedBox(height: 18),
 
-              // ---------------- COPY + SHARE ----------------
+              // =====================================================
+              // COPY + SHARE
+              // =====================================================
               Row(
                 children: [
                   Expanded(
@@ -232,12 +244,12 @@ Password: $displayPassword
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
                         onTap: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: shareText.trim()),
-                          );
+                          await Clipboard.setData(ClipboardData(text: message));
 
                           Fluttertoast.showToast(
-                            msg: "Account information copied",
+                            msg: languagesController.tr(
+                              "FULL_ACCOUNT_MESSAGE_COPIED",
+                            ),
                             toastLength: Toast.LENGTH_SHORT,
                             gravity: ToastGravity.BOTTOM,
                             backgroundColor: Colors.black87,
@@ -246,24 +258,24 @@ Password: $displayPassword
                           );
                         },
                         child: Container(
-                          height: 48,
+                          height: 50,
                           decoration: BoxDecoration(
                             color: const Color(0xFFF5F2F7),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: const Color(0xFFE9E3EC)),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.copy_rounded,
-                                size: 18,
+                              const Icon(
+                                Icons.copy_all_rounded,
+                                size: 19,
                                 color: Color(0xFF625A68),
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Text(
-                                "Copy All",
-                                style: TextStyle(
+                                languagesController.tr("COPY_ALL"),
+                                style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF625A68),
@@ -285,28 +297,30 @@ Password: $displayPassword
                         borderRadius: BorderRadius.circular(14),
                         onTap: () async {
                           await Share.share(
-                            shareText.trim(),
-                            subject: "Sub Reseller Account Information",
+                            message,
+                            subject: languagesController.tr(
+                              "SUB_RESELLER_ACCOUNT",
+                            ),
                           );
                         },
                         child: Container(
-                          height: 48,
+                          height: 50,
                           decoration: BoxDecoration(
                             color: const Color(0xFF2E2833),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.share_rounded,
-                                size: 18,
+                                size: 19,
                                 color: Colors.white,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Text(
-                                "Share",
-                                style: TextStyle(
+                                languagesController.tr("SHARE"),
+                                style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -321,9 +335,11 @@ Password: $displayPassword
                 ],
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
 
-              // ---------------- CLOSE ----------------
+              // =====================================================
+              // CLOSE
+              // =====================================================
               SizedBox(
                 width: double.infinity,
                 height: 46,
@@ -336,9 +352,9 @@ Password: $displayPassword
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    "Close",
-                    style: TextStyle(
+                  child: Text(
+                    languagesController.tr("CLOSE"),
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF8F8895),
@@ -354,56 +370,6 @@ Password: $displayPassword
     );
   }
 
-  Widget _credentialRow({
-    required IconData icon,
-    required String title,
-    required String value,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEEEAF1),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(icon, size: 18, color: const Color(0xFF625A68)),
-        ),
-
-        const SizedBox(width: 12),
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF9C959F),
-                ),
-              ),
-
-              const SizedBox(height: 3),
-
-              SelectableText(
-                value,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF38323D),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   // =========================================================
   // SUBMIT
   // =========================================================
@@ -414,15 +380,10 @@ Password: $displayPassword
 
       final headers = {'Authorization': 'Bearer ${box.read("userToken")}'};
 
-      // IMPORTANT:
-      // Keep values before clearing controllers,
-      // because we need them inside the success dialog.
-
+      // Keep values before clearing.
       final String createdPhone = phoneController.text.trim();
-
       final String createdPin = pinController.text.trim();
-
-      final String createdPassword = passwordController.text;
+      final String createdPassword = passwordController.text.trim();
 
       final Map<String, String> fields = {
         'reseller_name': resellerNameController.text.trim(),
@@ -446,12 +407,18 @@ Password: $displayPassword
         'currency_preference_id': box.read("currencypreferenceID").toString(),
       };
 
-      // PIN optional
+      // =====================================================
+      // PIN OPTIONAL
+      // =====================================================
+
       if (createdPin.isNotEmpty) {
         fields['pin'] = createdPin;
       }
 
-      // Password optional
+      // =====================================================
+      // PASSWORD OPTIONAL
+      // =====================================================
+
       if (createdPassword.isNotEmpty) {
         fields['password'] = createdPassword;
       }
@@ -515,7 +482,6 @@ Password: $displayPassword
       final httpResponse = await http.Response.fromStream(streamed);
 
       print("STATUS CODE: ${streamed.statusCode}");
-
       print("RESPONSE BODY: ${httpResponse.body}");
 
       dynamic res;
@@ -531,10 +497,13 @@ Password: $displayPassword
       // =====================================================
 
       if (streamed.statusCode == 201) {
-        // refresh list
+        // Refresh reseller list
         subresellerController.fetchSubReseller();
 
-        // Clear text fields
+        // ===================================================
+        // CLEAR TEXT INPUTS
+        // ===================================================
+
         resellerNameController.clear();
         contactNameController.clear();
         emailController.clear();
@@ -542,14 +511,20 @@ Password: $displayPassword
         pinController.clear();
         passwordController.clear();
 
-        // Clear dropdown values
+        // ===================================================
+        // CLEAR DROPDOWNS
+        // ===================================================
+
         currencyID.value = '';
         countryId.value = '';
         provinceId.value = '';
         districtID.value = '';
         groupId.value = '';
 
-        // Clear images
+        // ===================================================
+        // CLEAR IMAGES
+        // ===================================================
+
         selectedImagePath.value = '';
         selectedIdentityPath.value = '';
         selectedExtraProofPath.value = '';
@@ -557,7 +532,7 @@ Password: $displayPassword
         imageFile = null;
 
         // ===================================================
-        // SHOW SUCCESS DIALOG
+        // SHOW FULL WELCOME MESSAGE DIALOG
         // ===================================================
 
         showCreatedSuccessDialog(
@@ -572,10 +547,10 @@ Password: $displayPassword
       else {
         final msg = (res is Map && res['message'] != null)
             ? res['message'].toString()
-            : "Something error";
+            : languagesController.tr("SOMETHING_WENT_WRONG");
 
         Get.snackbar(
-          "Wrong",
+          languagesController.tr("WRONG"),
           msg,
           backgroundColor: Colors.red,
           colorText: Colors.white,
@@ -585,7 +560,7 @@ Password: $displayPassword
       print("ADD SUB RESELLER ERROR: $e");
 
       Get.snackbar(
-        "Error",
+        languagesController.tr("ERROR"),
         e.toString(),
         backgroundColor: Colors.red,
         colorText: Colors.white,
@@ -593,5 +568,21 @@ Password: $displayPassword
     } finally {
       isLoading.value = false;
     }
+  }
+
+  // =========================================================
+  // CLOSE
+  // =========================================================
+
+  @override
+  void onClose() {
+    resellerNameController.dispose();
+    contactNameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    pinController.dispose();
+    passwordController.dispose();
+
+    super.onClose();
   }
 }

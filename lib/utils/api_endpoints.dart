@@ -6,13 +6,19 @@ class ApiEndPoints {
       "https://app-api-vpro-wl-waslat.milliekit.com/api/public/";
 
   // static String baseUrl =
-  //     "https://app-api-vpro-ft-fasttopup.milliekit.com/api/reseller/";
+  //     "https://app-api-vpro-tn-teknur.milliekit.com/api/reseller/";
+  // static String publicUrl =
+  //     "https://app-api-vpro-tn-teknur.milliekit.com/api/public/";
+
+  // static String baseUrl =
+  //     "https://api-vpro-hetz-afnet.afghannet.net/api/reseller/";
 
   // static String publicUrl =
-  //     "https://app-api-vpro-ft-fasttopup.milliekit.com/api/public/";
+  //     "https://api-vpro-hetz-afnet.afghannet.net/api/public/";
 
-  // static String baseUrl = "https://app-api-vpro-mt.milliekit.com/api/reseller/";
-  // static String publicUrl = "https://app-api-vpro-mt.milliekit.com/api/public/";
+  // static String baseUrl = "https://api.vpro.26.manshor.af/api/reseller/";
+
+  // static String publicUrl = "https://api.vpro.26.manshor.af/api/public/";
 
   static OtherendPoints otherendpoints = OtherendPoints();
 }

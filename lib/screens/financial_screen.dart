@@ -62,11 +62,6 @@ class FinancialScreen extends StatelessWidget {
                   ),
 
                   const SizedBox(width: 14),
-
-                  _buildTopAction(
-                    onTap: () => CustomFullScreenSheet.show(context),
-                    child: Center(child: MenuiconWIdget()),
-                  ),
                 ],
               ),
             ),
@@ -123,13 +118,11 @@ class FinancialScreen extends StatelessWidget {
                                     color: Colors.white,
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    formattedDate,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.white.withOpacity(.68),
-                                    ),
+                                  NText(
+                                    text: formattedDate,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white.withOpacity(.68),
                                   ),
                                 ],
                               ),
@@ -186,13 +179,11 @@ class FinancialScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              Text(
-                                formattedDate,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
+                              NText(
+                                text: formattedDate,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
                               ),
                             ],
                           ),
@@ -422,17 +413,15 @@ class BalanceBox extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    NumberFormat.currency(
+                  NText(
+                    text: NumberFormat.currency(
                       locale: 'en_US',
                       symbol: '',
                       decimalDigits: 2,
                     ).format(double.tryParse(balance.toString()) ?? 0),
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: itemColor,
-                    ),
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: itemColor,
                   ),
                   const SizedBox(height: 2),
                   Text(

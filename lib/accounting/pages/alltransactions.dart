@@ -1,422 +1,640 @@
+import 'package:afghannet/accounting/controllers/account_transaction_controller.dart';
+import 'package:afghannet/global_controller/languages_controller.dart';
+import 'package:afghannet/helpers/language_changer.dart';
+import 'package:afghannet/helpers/localtime_helper.dart';
+import '../../helpers/money_format_helper.dart';
+import 'package:afghannet/utils/colors.dart';
+import 'package:afghannet/widgets/custom_text.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:afghannet/helpers/language_changer.dart';
-import '../../global_controller/languages_controller.dart';
-import '../../utils/colors.dart';
-import '../../helpers/localtime_helper.dart';
-import '../controllers/account_transaction_controller.dart';
-import '../controllers/counter_party_controller.dart';
 
 class Alltransactions extends StatefulWidget {
-  Alltransactions({super.key});
+  const Alltransactions({super.key});
 
   @override
   State<Alltransactions> createState() => _AlltransactionsState();
 }
 
 class _AlltransactionsState extends State<Alltransactions> {
-  final languagesController = Get.find<LanguagesController>();
+  final LanguagesController languagesController =
+      Get.find<LanguagesController>();
 
-  AccountTransactionController controller = Get.put(
+  final AccountTransactionController controller = Get.put(
     AccountTransactionController(),
   );
 
-  CounterPartyController counterPartyController = Get.put(
-    CounterPartyController(),
-  );
+  final ScrollController scrollController = ScrollController();
+
+  final TextEditingController searchController = TextEditingController();
+
+  bool _isLoadingMore = false;
+  bool _isRefreshing = false;
+  String _searchText = "";
 
   @override
   void initState() {
     super.initState();
-    counterPartyController.initialpage = 1;
-    counterPartyController.finalList.clear();
-    counterPartyController.fetchcounterpary();
+
     controller.initialpage = 1;
     controller.finalList.clear();
     controller.fetchtransactions();
+
+    scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    scrollController.removeListener(_onScroll);
+    scrollController.dispose();
+    searchController.dispose();
+
+    super.dispose();
+  }
+
+  Future<void> _refreshTransactions() async {
+    if (_isRefreshing) {
+      return;
+    }
+
+    _isRefreshing = true;
+
+    try {
+      controller.initialpage = 1;
+      controller.finalList.clear();
+
+      await controller.fetchtransactions();
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
+  void _onScroll() {
+    if (!scrollController.hasClients) {
+      return;
+    }
+
+    if (scrollController.position.extentAfter < 250) {
+      _loadMoreTransactions();
+    }
+  }
+
+  Future<void> _loadMoreTransactions() async {
+    if (_isLoadingMore || controller.isLoading.value) {
+      return;
+    }
+
+    final totalPages =
+        controller.alltransactions.value.payload?.pagination?.totalPages ?? 0;
+
+    final currentPage = controller.initialpage;
+
+    if (totalPages <= 0 || currentPage >= totalPages) {
+      return;
+    }
+
+    final nextPage = currentPage + 1;
+
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = true;
+      });
+    }
+
+    try {
+      controller.initialpage = nextPage;
+      await controller.fetchtransactions();
+    } catch (_) {
+      controller.initialpage = currentPage;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+      }
+    }
+  }
+
+  List<dynamic> _visibleTransactions() {
+    final filteredByType = controller.finalList.where((item) {
+      final type = item.transactionType?.toString().trim() ?? "";
+
+      return type.isNotEmpty && type.toLowerCase() != "null";
+    }).toList();
+
+    final query = _searchText.trim().toLowerCase();
+
+    if (query.isEmpty) {
+      return filteredByType;
+    }
+
+    return filteredByType.where((item) {
+      final accountName =
+          item.counterpartyAccount?.name?.toString().toLowerCase() ?? "";
+
+      final amount = item.amount?.toString().toLowerCase() ?? "";
+
+      final type = item.transactionType?.toString().toLowerCase() ?? "";
+
+      final date = convertToDate(item.createdAt.toString()).toLowerCase();
+
+      return accountName.contains(query) ||
+          amount.contains(query) ||
+          type.contains(query) ||
+          date.contains(query);
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    var screenHeight = MediaQuery.of(context).size.height;
-    var screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
-      backgroundColor: AppColors.secondaryColor,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Row(
-          children: [
-            Text(
-              languagesController.tr("TRANSACTIONS"),
-              style: TextStyle(
-                color: Colors.black,
-                fontSize: 20,
-                fontWeight: FontWeight.w500,
+      backgroundColor: AppColors.afghannetBackground,
+      appBar: _buildAppBar(),
+      body: Column(
+        children: [
+          const SizedBox(height: 7),
+          _buildSearchBar(),
+          const SizedBox(height: 8),
+          Expanded(child: _buildTransactionsContent()),
+        ],
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 58,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.white,
+      backgroundColor: Colors.white,
+      titleSpacing: 12,
+      title: Row(
+        children: [
+          Container(
+            height: 34,
+            width: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.afghannetTurquoise.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.swap_horiz_rounded,
+              color: AppColors.afghannetTurquoise,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: NText(
+              text: languagesController.tr("TRANSACTIONS"),
+              color: AppColors.primaryColor,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: AppColors.afghannetBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primaryColor.withOpacity(0.05),
               ),
             ),
-            Spacer(),
-            const LanguageSelectorButton(size: 42, iconSize: 25),
-          ],
-        ),
-        scrolledUnderElevation: 0.0,
-        surfaceTintColor: AppColors.listbuilderboxColor,
-        elevation: 0.0,
-        backgroundColor: AppColors.listbuilderboxColor,
-        centerTitle: true,
+            child: const LanguageSelectorButton(size: 38, iconSize: 21),
+          ),
+        ],
       ),
-
-      body: Container(
-        height: screenHeight,
-        width: screenWidth,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.secondaryColor, AppColors.primarycolor2],
-          ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Container(
-            child: Column(
-              children: [
-                Container(
-                  height: 50,
-                  width: screenWidth,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.secondaryColor,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Center(
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.search,
-                                    size: 30,
-                                    color: Colors.grey.shade500,
-                                  ),
-
-                                  Expanded(
-                                    child: TextField(
-                                      decoration: InputDecoration(
-                                        border: InputBorder.none,
-                                        hintText: languagesController.tr(
-                                          "SEARCH_AMOUNT",
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Container(
-                        height: 55,
-                        width: 55,
-                        decoration: BoxDecoration(
-                          color: AppColors.secondaryColor,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.all(10.0),
-                          child: Image.asset("assets/icons/filter.png"),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 8),
-
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.listbuilderboxColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10),
-                      child: Column(
-                        children: [
-                          Obx(
-                            () => controller.isLoading.value == false
-                                ? Row(
-                                    children: [
-                                      Text(
-                                        languagesController.tr("TRANSACTIONS") +
-                                            ": ",
-                                        style: TextStyle(
-                                          color: Colors.grey.shade700,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      Text(
-                                        controller
-                                            .alltransactions
-                                            .value
-                                            .payload!
-                                            .pagination!
-                                            .totalItems
-                                            .toString(),
-                                        style: TextStyle(
-                                          color: Colors.grey.shade700,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : SizedBox(),
-                          ),
-                          SizedBox(height: 5),
-                          Expanded(
-                            child: Obx(() {
-                              if (controller.isLoading.value) {
-                                return const Center(
-                                  child: CircularProgressIndicator(
-                                    color: AppColors.primaryColor,
-                                  ),
-                                );
-                              }
-
-                              // transactionType null হলে আপাতত list-এ দেখানো হবে না।
-                              final visibleTransactions = controller.finalList
-                                  .where((item) {
-                                    final String type =
-                                        item.transactionType
-                                            ?.toString()
-                                            .trim() ??
-                                        '';
-
-                                    return type.isNotEmpty &&
-                                        type.toLowerCase() != 'null';
-                                  })
-                                  .toList();
-
-                              return ListView.builder(
-                                itemCount: visibleTransactions.length,
-                                itemBuilder: (context, index) {
-                                  final data = visibleTransactions[index];
-
-                                  final String transactionType =
-                                      data.transactionType
-                                          ?.toString()
-                                          .trim()
-                                          .toUpperCase() ??
-                                      '';
-
-                                  final bool isReceivable =
-                                      transactionType == 'RECEIVABLE';
-
-                                  final bool isPayable =
-                                      transactionType == 'PAYABLE';
-
-                                  final String transactionTitle = isReceivable
-                                      ? languagesController.tr('I_PAID')
-                                      : isPayable
-                                      ? languagesController.tr('I_RECEIVED')
-                                      : transactionType;
-
-                                  return Container(
-                                    margin: EdgeInsets.only(bottom: 5),
-                                    height: 80,
-                                    width: screenWidth,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.listbuilderboxColor,
-                                      border: Border.all(
-                                        width: 1,
-                                        color: AppColors.primarycolor2
-                                            .withOpacity(0.35),
-                                      ),
-                                      borderRadius: BorderRadius.circular(8),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.03),
-                                          blurRadius: 7,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Padding(
-                                      padding: EdgeInsets.all(8.0),
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 26,
-                                            backgroundColor:
-                                                AppColors.secondaryColor,
-                                            child: Center(
-                                              child: Padding(
-                                                padding: EdgeInsets.all(15.0),
-                                                child: Image.asset(
-                                                  "assets/icons/transicon.png",
-                                                  color: isReceivable
-                                                      ? AppColors.primaryColor
-                                                      : isPayable
-                                                      ? AppColors.primarycolor2
-                                                      : AppColors.primarycolor2,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.spaceEvenly,
-                                              children: [
-                                                Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    Text(
-                                                      data
-                                                          .counterpartyAccount!
-                                                          .name
-                                                          .toString(),
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        color: Colors
-                                                            .grey
-                                                            .shade700,
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      transactionTitle,
-                                                      style: TextStyle(
-                                                        fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: isReceivable
-                                                            ? AppColors
-                                                                  .primaryColor
-                                                            : isPayable
-                                                            ? AppColors
-                                                                  .primaryColor
-                                                            : Colors
-                                                                  .grey
-                                                                  .shade700,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                                Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    Text(
-                                                      data.amount.toString(),
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        color: AppColors
-                                                            .primaryColor,
-                                                        fontWeight:
-                                                            FontWeight.w500,
-                                                      ),
-                                                    ),
-
-                                                    Text(
-                                                      convertToDate(
-                                                        data.createdAt
-                                                            .toString(),
-                                                      ),
-                                                      style: TextStyle(
-                                                        fontSize: 12,
-                                                        color: Colors
-                                                            .grey
-                                                            .shade500,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                                // Row(
-                                                //   children: [
-                                                //     Text(
-                                                //       data.description
-                                                //           .toString(),
-                                                //       style: TextStyle(
-                                                //         fontSize: 13,
-                                                //         color: Colors
-                                                //             .grey
-                                                //             .shade500,
-                                                //       ),
-                                                //     ),
-                                                //   ],
-                                                // ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              );
-                            }),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 5),
-                // GestureDetector(
-                //   onTap: () {
-                //     Get.to(() => CreateTransactionScreen());
-                //   },
-                //   child: Container(
-                //     height: 55,
-                //     width: screenWidth,
-                //     decoration: BoxDecoration(
-                //       image: DecorationImage(
-                //         image: AssetImage("assets/svg/abutton.webp"),
-                //       ),
-                //     ),
-                //     child: Center(
-                //       child: Text(
-                //         languagesController.tr("NEW_TRANSACTION"),
-                //         style: TextStyle(
-                //           color: AppColors.listbuilderboxColor,
-                //           fontWeight: FontWeight.w600,
-                //           fontSize: 18,
-                //         ),
-                //       ),
-                //     ),
-                //   ),
-                // ),
-                // SizedBox(height: 5),
-              ],
-            ),
-          ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          height: 1,
+          color: AppColors.primaryColor.withOpacity(0.045),
         ),
       ),
     );
   }
-}
 
-Widget _amountBox(String title, String? value) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(title, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-      SizedBox(height: 4),
-      Text(
-        value ?? "0",
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.primaryColor.withOpacity(0.045),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.primaryColor.withOpacity(0.06)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primaryColor.withOpacity(0.05),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: AppColors.afghannetTurquoise,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: TextField(
+                        controller: searchController,
+                        onChanged: (value) {
+                          setState(() {
+                            _searchText = value;
+                          });
+                        },
+                        textInputAction: TextInputAction.search,
+                        cursorColor: AppColors.afghannetTurquoise,
+                        style: const TextStyle(
+                          color: AppColors.primaryColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          hintText: languagesController.tr("SEARCH_AMOUNT"),
+                          isDense: true,
+                          hintStyle: TextStyle(
+                            color: AppColors.fontColor.withOpacity(0.75),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_searchText.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          searchController.clear();
+
+                          setState(() {
+                            _searchText = "";
+                          });
+                        },
+                        child: Container(
+                          height: 28,
+                          width: 28,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.afghannetBackground,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 16,
+                            color: AppColors.fontColor,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 7),
+            GestureDetector(
+              onTap: _refreshTransactions,
+              child: Container(
+                height: 46,
+                width: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      AppColors.primarycolor2,
+                      AppColors.afghannetTurquoise,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.refresh_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ],
-  );
+    );
+  }
+
+  Widget _buildTransactionsContent() {
+    return Obx(() {
+      final isLoading = controller.isLoading.value;
+
+      final hasRawData = controller.finalList.isNotEmpty;
+
+      final visibleTransactions = _visibleTransactions();
+
+      if (isLoading && !hasRawData) {
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.afghannetTurquoise),
+        );
+      }
+
+      if (visibleTransactions.isEmpty) {
+        return RefreshIndicator(
+          color: AppColors.afghannetTurquoise,
+          onRefresh: _refreshTransactions,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(vertical: 70),
+            children: [_buildEmptyState()],
+          ),
+        );
+      }
+
+      return Column(
+        children: [
+          _buildTransactionCount(),
+          const SizedBox(height: 7),
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColors.afghannetTurquoise,
+              onRefresh: _refreshTransactions,
+              child: ListView.separated(
+                controller: scrollController,
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                itemCount:
+                    visibleTransactions.length + (_isLoadingMore ? 1 : 0),
+                separatorBuilder: (context, index) {
+                  return const SizedBox(height: 8);
+                },
+                itemBuilder: (context, index) {
+                  if (index == visibleTransactions.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Center(
+                        child: SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.afghannetTurquoise,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return _buildTransactionCard(visibleTransactions[index]);
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _buildTransactionCount() {
+    final totalItems =
+        controller.alltransactions.value.payload?.pagination?.totalItems
+            ?.toString() ??
+        "0";
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.afghannetTurquoise.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.receipt_long_outlined,
+                  color: AppColors.afghannetTurquoise,
+                  size: 14,
+                ),
+                const SizedBox(width: 5),
+                NText(
+                  text: totalItems,
+                  color: AppColors.primaryColor,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
+                const SizedBox(width: 4),
+                NText(
+                  text: languagesController.tr("TRANSACTIONS"),
+                  color: AppColors.fontColor,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTransactionCard(dynamic data) {
+    final transactionType =
+        data.transactionType?.toString().trim().toUpperCase() ?? "";
+
+    final isReceivable = transactionType == "RECEIVABLE";
+
+    final isPayable = transactionType == "PAYABLE";
+
+    final transactionTitle = isReceivable
+        ? languagesController.tr("I_PAID")
+        : isPayable
+        ? languagesController.tr("I_RECEIVED")
+        : transactionType;
+
+    final transactionColor = isReceivable
+        ? const Color(0xFFE05263)
+        : isPayable
+        ? AppColors.afghannetTurquoise
+        : AppColors.fontColor;
+
+    final icon = isReceivable
+        ? Icons.north_east_rounded
+        : isPayable
+        ? Icons.south_west_rounded
+        : Icons.receipt_long_outlined;
+
+    final directionIcon = isReceivable
+        ? Icons.arrow_upward_rounded
+        : isPayable
+        ? Icons.arrow_downward_rounded
+        : Icons.swap_vert_rounded;
+
+    final accountName = data.counterpartyAccount?.name?.toString() ?? "--";
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 76),
+      padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primaryColor.withOpacity(0.055)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.035),
+            blurRadius: 11,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            height: 44,
+            width: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: transactionColor.withOpacity(0.09),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: transactionColor, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NText(
+                  text: accountName,
+                  color: AppColors.primaryColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: transactionColor.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: NText(
+                        text: transactionTitle,
+                        color: transactionColor,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w700,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 11,
+                      color: AppColors.fontColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: NText(
+                        text: convertToDate(data.createdAt.toString()),
+                        color: AppColors.fontColor,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w500,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              NText(
+                text: formatMoney(data.amount),
+                color: transactionColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+              ),
+              const SizedBox(height: 5),
+              Container(
+                height: 24,
+                width: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: transactionColor.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(directionIcon, color: transactionColor, size: 14),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 68,
+              width: 68,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.afghannetTurquoise.withOpacity(0.08),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.receipt_long_outlined,
+                size: 31,
+                color: AppColors.afghannetTurquoise,
+              ),
+            ),
+            const SizedBox(height: 14),
+            NText(
+              text: languagesController.tr("NO_TRANSACTIONS_FOUND"),
+              color: AppColors.fontColor,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

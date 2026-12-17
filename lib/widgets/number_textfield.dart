@@ -57,8 +57,6 @@ class CustomTextField extends StatefulWidget {
 class _CustomTextFieldState extends State<CustomTextField> {
   final GetStorage box = GetStorage();
 
-  final FocusNode _numberFocusNode = FocusNode();
-
   String? errorMessage;
 
   int get maximumLength {
@@ -96,12 +94,6 @@ class _CustomTextFieldState extends State<CustomTextField> {
   }
 
   @override
-  void dispose() {
-    _numberFocusNode.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final double screenWidth = MediaQuery.of(context).size.width;
 
@@ -124,7 +116,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: TextField(
               controller: widget.confirmPinController,
-              focusNode: _numberFocusNode,
+
               autofocus: false,
               maxLength: maximumLength,
               keyboardType: TextInputType.phone,
@@ -152,9 +144,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 ),
               ),
               onChanged: validateInput,
-              onSubmitted: (_) {
-                _numberFocusNode.unfocus();
-              },
+              onSubmitted: (_) {},
             ),
           ),
         ),

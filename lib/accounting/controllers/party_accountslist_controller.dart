@@ -7,7 +7,7 @@ class PartyAccountslistController extends GetxController {
 
   RxList<Datum> accountlist = <Datum>[].obs;
 
-  void fetchaccount(id) async {
+  Future<void> fetchaccount(id) async {
     try {
       isLoading(true);
       await PartyAccountsApi().fetchaccounts(id).then((value) {

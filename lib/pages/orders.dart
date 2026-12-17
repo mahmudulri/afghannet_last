@@ -134,6 +134,7 @@ class _OrdersState extends State<Orders> {
     return Obx(
       () => dashboardController.deactiveStatus.value != "Deactivated"
           ? Scaffold(
+              drawer: const MyDrawer(),
               resizeToAvoidBottomInset: false,
               key: _scaffoldKey,
               backgroundColor: const Color(0xFFFBF9FD),

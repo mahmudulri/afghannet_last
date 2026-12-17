@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:afghannet/models/province_model.dart';
+import '../helpers/api_headers.dart';
 import '../utils/api_endpoints.dart';
 
 class ProvinceApi {
@@ -9,10 +10,7 @@ class ProvinceApi {
   Future<ProvincesModel> fetchProvince() async {
     final url = Uri.parse(ApiEndPoints.publicUrl + "provinces");
 
-    var response = await http.get(
-      url,
-      headers: {'Authorization': 'Bearer ${box.read("userToken")}'},
-    );
+    final response = await http.get(url, headers: ApiHeaders.authenticated());
 
     if (response.statusCode == 200) {
       // print(response.body.toString());

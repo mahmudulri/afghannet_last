@@ -12,8 +12,10 @@ import 'package:afghannet/helpers/network_checker.dart';
 import 'package:afghannet/routes/routes.dart';
 import 'package:afghannet/services/firebase_notification_service.dart';
 import 'dart:developer';
+import 'controllers/app_setting_controller.dart';
 import 'controllers/currency_controller.dart';
 import 'controllers/recharge_config_controller.dart';
+import 'controllers/support_controller.dart';
 import 'global_controller/afghan_recharge_controller.dart';
 import 'global_controller/time_zone_controller.dart';
 
@@ -49,7 +51,8 @@ void main() async {
   Get.put(LanguagesController(), permanent: true);
   Get.put(Mypagecontroller(), permanent: true);
   Get.put(FontController(), permanent: true);
-  DependencyInjection.init();
+  Get.put(SupportController(), permanent: true);
+  Get.put(AppSettingController(), permanent: true);
 
   FirebaseNotificationService.instance.configure(
     refreshOrders: (Map<String, dynamic> data) async {
@@ -135,6 +138,9 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     initTimezone();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      DependencyInjection.init();
+    });
   }
 
   void initTimezone() {

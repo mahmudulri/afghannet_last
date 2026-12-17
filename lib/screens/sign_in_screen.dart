@@ -16,8 +16,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../controllers/dashboard_controller.dart';
 import '../controllers/sign_in_controller.dart';
 import '../global_controller/languages_controller.dart';
+import '../widgets/app_social_links_sheet.dart';
 import '../widgets/bottomsheet.dart';
 import '../widgets/button.dart';
+import '../widgets/support_contacts_sheet.dart';
 import 'sign_up_screen.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -334,84 +336,17 @@ class _SignInScreenState extends State<SignInScreen> {
                                 ),
                               ],
                             ),
-
-                            const SizedBox(height: 26),
-
-                            /// Divider
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Divider(
-                                    color: Color(0xffEEEAF2),
-                                    thickness: 1,
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  child: KText(
-                                    text: languagesController.tr("FIND_US_ON"),
-                                    color: AppColors.fontColor,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const Expanded(
-                                  child: Divider(
-                                    color: Color(0xffEEEAF2),
-                                    thickness: 1,
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 18),
-
-                            /// Social
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildSocialItem(
-                                    child: const Icon(
-                                      FontAwesomeIcons.whatsapp,
-                                      size: 21,
-                                      color: AppColors.primaryColor,
-                                    ),
-                                    onTap: () => whatsapp(),
-                                  ),
-                                ),
-
-                                const SizedBox(width: 10),
-
-                                Expanded(
-                                  child: _buildSocialItem(
-                                    child: Image.asset(
-                                      "assets/icons/social-media.png",
-                                      height: 23,
-                                    ),
-                                    onTap: () => showSocialPopup(context),
-                                  ),
-                                ),
-
-                                const SizedBox(width: 10),
-
-                                Expanded(
-                                  child: _buildSocialItem(
-                                    child: const Icon(
-                                      FontAwesomeIcons.phone,
-                                      size: 18,
-                                      color: AppColors.primaryColor,
-                                    ),
-                                    onTap: () =>
-                                        _makePhoneCall(AppString.phoneNUmber1),
-                                  ),
-                                ),
-                              ],
-                            ),
                           ],
                         ),
                       ),
+                    ),
+                  ),
+
+                  // Contact Support + Social Media (Topino-style footer)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: _buildSupportArea(
+                      MediaQuery.of(context).size.width < 370,
                     ),
                   ),
 
@@ -448,25 +383,99 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 
-  Widget _buildSocialItem({
-    required Widget child,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
-        child: Ink(
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.secondaryColor,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: AppColors.primaryColor.withOpacity(.10)),
+  String _supportTitle() {
+    final translated = languagesController.tr('CONTACT_SUPPORT');
+    return translated == 'CONTACT_SUPPORT'
+        ? languagesController.tr('CONTACTUS')
+        : translated;
+  }
+
+  /// Topino-style footer: wide support button + square social button.
+  /// Uses Afghan Net's existing WhatsApp, phone and social-popup handlers.
+  Widget _buildSupportArea(bool compact) {
+    const surface = Colors.white;
+    const borderColor = Color(0xFFE4EAF2);
+
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 50,
+            child: OutlinedButton(
+              onPressed: _openSupport,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryColor,
+                backgroundColor: surface,
+                side: const BorderSide(color: borderColor),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.support_agent_rounded, size: 21),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _supportTitle(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.primaryColor,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 13),
+                  ],
+                ],
+              ),
+            ),
           ),
-          child: Center(child: child),
         ),
-      ),
+        const SizedBox(width: 10),
+        Tooltip(
+          message: languagesController.tr('FIND_US_ON'),
+          child: Material(
+            color: surface,
+            borderRadius: BorderRadius.circular(15),
+            child: InkWell(
+              onTap: () => AppSocialLinksSheet.show(context),
+              borderRadius: BorderRadius.circular(15),
+              child: Container(
+                width: 50,
+                height: 50,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Image.asset(
+                  'assets/icons/social-media.png',
+
+                  width: 23,
+                  height: 23,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.public_rounded,
+                    color: AppColors.primaryColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openSupport() {
+    SupportContactsSheet.show(
+      context,
+      languageCode: languagesController.selectedlan.value,
     );
   }
 
@@ -546,25 +555,28 @@ class _SignInScreenState extends State<SignInScreen> {
                         languagesController.selectedlan.value == languageName;
 
                     return GestureDetector(
-                      onTap: () {
+                      onTap: () async {
                         final matched = languagesController.alllanguagedata
                             .firstWhere(
                               (lang) => lang["name"] == languageName,
                               orElse: () => {
                                 "isoCode": "en",
+                                "region": "US",
                                 "direction": "ltr",
                               },
                             );
 
-                        final languageISO = matched["isoCode"]!;
+                        final String languageISO = (matched["isoCode"] ?? "en")
+                            .toString()
+                            .toLowerCase();
 
-                        final languageDirection = matched["direction"]!;
+                        final String languageRegion =
+                            (matched["region"] ?? "US")
+                                .toString()
+                                .toUpperCase();
 
-                        languagesController.changeLanguage(languageName);
-
-                        box.write("language", languageName);
-
-                        box.write("direction", languageDirection);
+                        final String languageDirection =
+                            (matched["direction"] ?? "ltr").toString();
 
                         Locale locale;
 
@@ -594,14 +606,39 @@ class _SignInScreenState extends State<SignInScreen> {
                             locale = const Locale("en", "US");
                         }
 
-                        setState(() {
-                          EasyLocalization.of(context)!.setLocale(locale);
-                        });
+                        // Change selected language
+                        languagesController.changeLanguage(languageName);
 
-                        Navigator.pop(bottomSheetContext);
+                        // Save language settings for UI and API
+                        await box.write("language", languageName);
+
+                        await box.write("language_iso", locale.languageCode);
+
+                        await box.write(
+                          "language_region",
+                          locale.countryCode ?? languageRegion,
+                        );
+
+                        await box.write("direction", languageDirection);
+
+                        // Update app localization
+                        if (!mounted) return;
+
+                        await EasyLocalization.of(context)!.setLocale(locale);
+
+                        if (!mounted) return;
+
+                        setState(() {});
+
+                        if (bottomSheetContext.mounted) {
+                          Navigator.pop(bottomSheetContext);
+                        }
 
                         debugPrint(
-                          "🌐 Language: $languageName ($languageISO), dir: $languageDirection",
+                          "🌐 Language: $languageName, "
+                          "ISO: ${box.read('language_iso')}, "
+                          "Region: ${box.read('language_region')}, "
+                          "Direction: $languageDirection",
                         );
                       },
                       child: Container(
@@ -666,15 +703,5 @@ class _SignInScreenState extends State<SignInScreen> {
         );
       },
     );
-  }
-}
-
-Future<void> _makePhoneCall(String number) async {
-  final Uri url = Uri(scheme: 'tel', path: number);
-
-  if (await canLaunchUrl(url)) {
-    await launchUrl(url);
-  } else {
-    throw 'Could not launch $url';
   }
 }

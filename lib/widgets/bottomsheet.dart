@@ -110,7 +110,7 @@ class _CustomFullScreenSheetState extends State<CustomFullScreenSheet> {
                       color: const Color(0xFFF0FDF4),
                       borderColor: const Color(0xFFBBF7D0),
                       iconBg: const Color(0xFFD1FAE5),
-                      icon: FontAwesomeIcons.whatsapp,
+                      faIcon: FontAwesomeIcons.whatsapp,
                       iconColor: const Color(0xFF1D9E75),
                       title: languagesController.tr("CONTACTUS"),
                       subtitle: "WhatsApp support",
@@ -338,6 +338,7 @@ class _CustomFullScreenSheetState extends State<CustomFullScreenSheet> {
     required Color borderColor,
     required Color iconBg,
     IconData? icon,
+    FaIconData? faIcon,
     String? assetPath,
     required Color iconColor,
     required String title,
@@ -364,7 +365,9 @@ class _CustomFullScreenSheetState extends State<CustomFullScreenSheet> {
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Center(
-                child: icon != null
+                child: faIcon != null
+                    ? FaIcon(faIcon, color: iconColor, size: 22)
+                    : icon != null
                     ? Icon(icon, color: iconColor, size: 22)
                     : Image.asset(assetPath!, height: 22, color: iconColor),
               ),
@@ -611,7 +614,7 @@ class ContactDialogBox extends StatelessWidget {
               color: const Color(0xFFD1FAE5),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(
+            child: FaIcon(
               FontAwesomeIcons.whatsapp,
               color: Color(0xFF1D9E75),
               size: 30,

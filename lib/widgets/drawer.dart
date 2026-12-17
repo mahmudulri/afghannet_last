@@ -15,7 +15,6 @@ import 'package:afghannet/screens/sign_in_screen.dart';
 import 'package:afghannet/utils/colors.dart';
 import 'package:afghannet/utils/strings.dart';
 import 'package:afghannet/widgets/custom_text.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -24,6 +23,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../global_controller/fcm_device_token_controller.dart';
+import 'package:afghannet/widgets/app_social_links_sheet.dart';
+import 'package:afghannet/widgets/support_contacts_sheet.dart';
+
+import '../helpers/language_changer.dart';
 
 class MyDrawer extends StatefulWidget {
   const MyDrawer({super.key});
@@ -97,62 +100,53 @@ class _MyDrawerState extends State<MyDrawer> {
         return Column(
           children: [
             _buildProfileHeader(context),
-
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
                 children: [
+                  // All drawer menu items share a single compact surface.
                   _buildMenuSurface(
                     children: [
-                      _buildDrawerItem(
-                        icon: FontAwesomeIcons.whatsapp,
-                        title: languagesController.tr("CONTACTUS"),
-                        iconColor: const Color(0xFF1D9E75),
-                        iconBackground: const Color(0xFFEAF9F1),
-                        onTap: () async {
-                          _showContactDialog(context);
-                        },
-                      ),
-                      _divider(),
                       _buildDrawerItem(
                         assetPath: "assets/icons/drawerguide.png",
                         title: languagesController.tr("GUIDE"),
                         iconColor: const Color(0xFFEE8D54),
                         iconBackground: const Color(0xFFFFF1E8),
-                        onTap: () {
-                          _openPage(context, Helpscreen());
-                        },
+                        onTap: () => _openPage(context, Helpscreen()),
                       ),
                       _divider(),
-                      _buildDrawerItem(
-                        assetPath: "assets/icons/drawerlanguage.png",
-                        title: languagesController.tr("LANGUAGES"),
-                        iconColor: AppColors.primaryColor,
-                        iconBackground: AppColors.primaryColor.withOpacity(.10),
-                        trailing: Obx(
-                          () => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryColor.withOpacity(.08),
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            child: Text(
-                              languagesController.selectedlan.value,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryColor,
+                      LanguageSelectorButton(
+                        child: _buildDrawerItem(
+                          assetPath: "assets/icons/drawerlanguage.png",
+                          title: languagesController.tr("LANGUAGES"),
+                          iconColor: AppColors.primaryColor,
+                          iconBackground: AppColors.primaryColor.withOpacity(
+                            .10,
+                          ),
+                          trailing: Obx(
+                            () => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryColor.withOpacity(.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                languagesController.selectedlan.value,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primaryColor,
+                                ),
                               ),
                             ),
                           ),
+                          // Tap is handled by LanguageSelectorButton.
+                          onTap: null,
                         ),
-                        onTap: () {
-                          _showLanguageSheet(context);
-                        },
                       ),
                       _divider(),
                       _buildDrawerItem(
@@ -160,25 +154,15 @@ class _MyDrawerState extends State<MyDrawer> {
                         title: languagesController.tr("PROFILE"),
                         iconColor: const Color(0xFF278A64),
                         iconBackground: const Color(0xFFEAF7F1),
-                        onTap: () {
-                          _openPage(context, ProfileScreen());
-                        },
+                        onTap: () => _openPage(context, ProfileScreen()),
                       ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _buildMenuSurface(
-                    children: [
+                      _divider(),
                       _buildDrawerItem(
                         assetPath: "assets/icons/key.png",
                         title: languagesController.tr("CHANGE_PIN"),
                         iconColor: const Color(0xFF6B73F1),
                         iconBackground: const Color(0xFFEEF0FF),
-                        onTap: () {
-                          _openPage(context, ChangePinScreen());
-                        },
+                        onTap: () => _openPage(context, ChangePinScreen()),
                       ),
                       _divider(),
                       _buildDrawerItem(
@@ -186,9 +170,7 @@ class _MyDrawerState extends State<MyDrawer> {
                         title: languagesController.tr("CHANGE_PASSWORD"),
                         iconColor: const Color(0xFF8B59B0),
                         iconBackground: const Color(0xFFF5ECFA),
-                        onTap: () {
-                          _openPage(context, ChangePasswordScreen());
-                        },
+                        onTap: () => _openPage(context, ChangePasswordScreen()),
                       ),
                       _divider(),
                       _buildDrawerItem(
@@ -196,9 +178,7 @@ class _MyDrawerState extends State<MyDrawer> {
                         title: languagesController.tr("SET_SALE_PRICE"),
                         iconColor: const Color(0xFFE25454),
                         iconBackground: const Color(0xFFFFEEEE),
-                        onTap: () {
-                          _openPage(context, SellingPriceScreen());
-                        },
+                        onTap: () => _openPage(context, SellingPriceScreen()),
                       ),
                       _divider(),
                       _buildDrawerItem(
@@ -206,17 +186,10 @@ class _MyDrawerState extends State<MyDrawer> {
                         title: languagesController.tr("COMMISSION_GROUP"),
                         iconColor: AppColors.primaryColor,
                         iconBackground: AppColors.primaryColor.withOpacity(.10),
-                        onTap: () {
-                          _openPage(context, CommissionGroupScreen());
-                        },
+                        onTap: () =>
+                            _openPage(context, CommissionGroupScreen()),
                       ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _buildMenuSurface(
-                    children: [
+                      _divider(),
                       _buildDrawerItem(
                         icon: Icons.logout_rounded,
                         title: languagesController.tr("LOGOUT"),
@@ -224,28 +197,24 @@ class _MyDrawerState extends State<MyDrawer> {
                         iconBackground: const Color(0xFFFFECEC),
                         titleColor: const Color(0xFFE24B4A),
                         arrowColor: const Color(0xFFE24B4A),
-                        onTap: () {
-                          _showLogoutDialog(context);
-                        },
+                        onTap: () => _showLogoutDialog(context),
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 16),
-
+                  const SizedBox(height: 10),
+                  _buildSupportArea(context),
+                  const SizedBox(height: 9),
                   Center(
                     child: Text(
                       "${languagesController.tr("VERSION")}: "
                       "${_version.isEmpty ? '...' : _version}",
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF9B94A1),
                       ),
                     ),
                   ),
-
-                  const SizedBox(height: 8),
                 ],
               ),
             ),
@@ -258,7 +227,12 @@ class _MyDrawerState extends State<MyDrawer> {
   Widget _buildProfileHeader(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 14, 18),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.of(context).padding.top + 12,
+        12,
+        12,
+      ),
       decoration: BoxDecoration(
         color: AppColors.primaryColor,
         borderRadius: const BorderRadius.only(bottomRight: Radius.circular(28)),
@@ -279,8 +253,8 @@ class _MyDrawerState extends State<MyDrawer> {
         return Row(
           children: [
             Container(
-              width: 58,
-              height: 58,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(.18),
                 borderRadius: BorderRadius.circular(19),
@@ -296,12 +270,12 @@ class _MyDrawerState extends State<MyDrawer> {
                   ? const Icon(
                       Icons.person_rounded,
                       color: Colors.white,
-                      size: 29,
+                      size: 25,
                     )
                   : null,
             ),
 
-            const SizedBox(width: 13),
+            const SizedBox(width: 10),
 
             Expanded(
               child: Column(
@@ -311,7 +285,7 @@ class _MyDrawerState extends State<MyDrawer> {
                     text: resellerName,
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                    fontSize: 14,
                   ),
                   if (resellerGroup.isNotEmpty &&
                       resellerGroup.toLowerCase() != "null") ...[
@@ -366,7 +340,7 @@ class _MyDrawerState extends State<MyDrawer> {
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(21),
+        borderRadius: BorderRadius.circular(17),
         border: Border.all(color: const Color(0xFFEDE8F0)),
         boxShadow: [
           BoxShadow(
@@ -382,6 +356,7 @@ class _MyDrawerState extends State<MyDrawer> {
 
   Widget _buildDrawerItem({
     IconData? icon,
+    FaIconData? faIcon,
     String? assetPath,
     required String title,
     required Color iconColor,
@@ -389,7 +364,7 @@ class _MyDrawerState extends State<MyDrawer> {
     Color? titleColor,
     Color? arrowColor,
     Widget? trailing,
-    required VoidCallback onTap,
+    VoidCallback? onTap,
   }) {
     return Material(
       color: Colors.transparent,
@@ -397,19 +372,21 @@ class _MyDrawerState extends State<MyDrawer> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
           child: Row(
             children: [
               Container(
-                width: 41,
-                height: 41,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: iconBackground,
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                padding: EdgeInsets.all(assetPath != null ? 9 : 0),
-                child: icon != null
-                    ? Icon(icon, size: 19, color: iconColor)
+                padding: EdgeInsets.all(assetPath != null ? 7 : 0),
+                child: faIcon != null
+                    ? FaIcon(faIcon, size: 17, color: iconColor)
+                    : icon != null
+                    ? Icon(icon, size: 17, color: iconColor)
                     : Image.asset(
                         assetPath!,
                         color: iconColor,
@@ -417,16 +394,16 @@ class _MyDrawerState extends State<MyDrawer> {
                       ),
               ),
 
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
 
               Expanded(
                 child: Text(
                   title,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
-                    height: 1.25,
+                    fontSize: 12.5,
+                    height: 1.2,
                     fontWeight: FontWeight.w600,
                     color: titleColor ?? const Color(0xFF514A57),
                   ),
@@ -437,7 +414,7 @@ class _MyDrawerState extends State<MyDrawer> {
 
               Icon(
                 Icons.chevron_right_rounded,
-                size: 22,
+                size: 19,
                 color: arrowColor ?? const Color(0xFFB5AEBB),
               ),
             ],
@@ -449,8 +426,95 @@ class _MyDrawerState extends State<MyDrawer> {
 
   Widget _divider() {
     return const Padding(
-      padding: EdgeInsets.only(left: 65, right: 12),
+      padding: EdgeInsets.only(left: 55, right: 10),
       child: Divider(height: 1, thickness: 1, color: Color(0xFFF1EDF3)),
+    );
+  }
+
+  String _supportTitle() {
+    final translated = languagesController.tr('CONTACT_SUPPORT');
+    return translated == 'CONTACT_SUPPORT'
+        ? languagesController.tr('CONTACTUS')
+        : translated;
+  }
+
+  // Matches the sign-in screen's Support + Social buttons and actions.
+  Widget _buildSupportArea(BuildContext context) {
+    const borderColor = Color(0xFFE4EAF2);
+    final compact = MediaQuery.of(context).size.width < 370;
+
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 44,
+            child: OutlinedButton(
+              onPressed: () => SupportContactsSheet.show(
+                context,
+                languageCode: languagesController.selectedlan.value,
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryColor,
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: borderColor),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.support_agent_rounded, size: 19),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      _supportTitle(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (!compact)
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 12),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: languagesController.tr('FIND_US_ON'),
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            child: InkWell(
+              onTap: () => AppSocialLinksSheet.show(context),
+              borderRadius: BorderRadius.circular(13),
+              child: Container(
+                height: 44,
+                width: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Image.asset(
+                  'assets/icons/social-media.png',
+                  width: 22,
+                  height: 22,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.public_rounded,
+                    color: AppColors.primaryColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -460,286 +524,6 @@ class _MyDrawerState extends State<MyDrawer> {
     Future.delayed(const Duration(milliseconds: 100), () {
       mypagecontroller.changePage(page, isMainPage: false);
     });
-  }
-
-  void _showLanguageSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * .68,
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 11, 18, 22),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(28),
-              topRight: Radius.circular(28),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCD6E0),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-
-              const SizedBox(height: 17),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      languagesController.tr("CHANGE_LANGUAGE"),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF302A35),
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(sheetContext),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF6F3F8),
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: const Icon(
-                        Icons.close_rounded,
-                        size: 19,
-                        color: Color(0xFF706977),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: languagesController.alllanguagedata.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final data = languagesController.alllanguagedata[index];
-
-                    final languageName = data["name"].toString();
-
-                    final isSelected =
-                        languagesController.selectedlan.value == languageName;
-
-                    return Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () async {
-                          final matched = languagesController.alllanguagedata
-                              .firstWhere(
-                                (lang) => lang["name"] == languageName,
-                                orElse: () => {
-                                  "isoCode": "en",
-                                  "direction": "ltr",
-                                },
-                              );
-
-                          final languageISO = matched["isoCode"]!;
-
-                          final languageDirection = matched["direction"]!;
-
-                          languagesController.changeLanguage(languageName);
-
-                          box.write("language", languageName);
-
-                          box.write("direction", languageDirection);
-
-                          Locale locale;
-
-                          switch (languageISO) {
-                            case "fa":
-                              locale = const Locale("fa", "IR");
-                              break;
-                            case "ar":
-                              locale = const Locale("ar", "AE");
-                              break;
-                            case "ps":
-                              locale = const Locale("ps", "AF");
-                              break;
-                            case "tr":
-                              locale = const Locale("tr", "TR");
-                              break;
-                            case "bn":
-                              locale = const Locale("bn", "BD");
-                              break;
-                            default:
-                              locale = const Locale("en", "US");
-                          }
-
-                          await EasyLocalization.of(context)!.setLocale(locale);
-
-                          if (mounted) {
-                            setState(() {});
-                          }
-
-                          if (sheetContext.mounted) {
-                            Navigator.pop(sheetContext);
-                          }
-                        },
-                        child: Container(
-                          height: 50,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.primaryColor.withOpacity(.08)
-                                : const Color(0xFFFAF9FB),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppColors.primaryColor.withOpacity(.28)
-                                  : const Color(0xFFEEE9F1),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  data["fullname"].toString(),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: isSelected
-                                        ? AppColors.primaryColor
-                                        : const Color(0xFF514B57),
-                                  ),
-                                ),
-                              ),
-                              if (isSelected)
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 20,
-                                  color: AppColors.primaryColor,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showContactDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F8F0),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Icon(
-                    FontAwesomeIcons.whatsapp,
-                    color: Color(0xFF1D9E75),
-                    size: 29,
-                  ),
-                ),
-
-                const SizedBox(height: 18),
-
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: GestureDetector(
-                        onTap: () async {
-                          Navigator.pop(dialogContext);
-                          await _openWhatsApp();
-                        },
-                        child: Container(
-                          height: 46,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1D9E75),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Text(
-                            languagesController.tr("YES"),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(width: 10),
-
-                    Expanded(
-                      flex: 2,
-                      child: GestureDetector(
-                        onTap: () => Navigator.pop(dialogContext),
-                        child: Container(
-                          height: 46,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF5F3F7),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Text(
-                            languagesController.tr("CANCEL"),
-                            style: const TextStyle(
-                              color: Color(0xFF6E6774),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   void _showLogoutDialog(BuildContext context) {
@@ -789,20 +573,45 @@ class _MyDrawerState extends State<MyDrawer> {
                       flex: 2,
                       child: GestureDetector(
                         onTap: () async {
-                          signInController.usernameController.clear();
-
-                          signInController.passwordController.clear();
-
-                          box.remove("userToken");
-
                           final FcmDeviceTokenController fcmController =
                               Get.find<FcmDeviceTokenController>();
 
+                          // STEP 1: Disable FCM token before logout
                           final bool tokenDisabled = await fcmController
                               .disableTokenBeforeLogout();
 
+                          // STEP 2: Check backend response
+                          if (!tokenDisabled) {
+                            debugPrint(
+                              "❌ FCM token disable failed. Logout cancelled.",
+                            );
+
+                            Get.snackbar(
+                              "Logout Failed",
+                              "Unable to disable device notifications. Please try again.",
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
+
+                            return;
+                          }
+
+                          debugPrint("✅ FCM token disabled successfully.");
+
+                          // STEP 3: Clear login credentials
+                          signInController.usernameController.clear();
+                          signInController.passwordController.clear();
+
+                          // STEP 4: Remove user authentication token
+                          await box.remove("userToken");
+
+                          debugPrint("✅ User token removed.");
+
+                          // STEP 5: Close logout dialog
+                          if (!dialogContext.mounted) return;
+
                           Navigator.pop(dialogContext);
 
+                          // STEP 6: Navigate to sign in
                           mypagecontroller.changePage(
                             Homepages(),
                             isMainPage: false,
@@ -810,6 +619,7 @@ class _MyDrawerState extends State<MyDrawer> {
 
                           Get.to(() => const SignInScreen());
                         },
+
                         child: Container(
                           height: 46,
                           alignment: Alignment.center,

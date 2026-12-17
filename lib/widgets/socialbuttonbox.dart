@@ -7,6 +7,7 @@ import '../global_controller/languages_controller.dart';
 
 Future<void> _launchUrl(String url) async {
   final Uri uri = Uri.parse(url);
+
   if (await canLaunchUrl(uri)) {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   } else {
@@ -21,54 +22,60 @@ void showSocialPopup(BuildContext context) {
     context: context,
     builder: (BuildContext ctx) {
       return Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(25),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
         backgroundColor: Colors.white,
         child: Padding(
           padding: const EdgeInsets.all(20.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Top Icon + Title
-
+              // Title
               Text(
                 languagesController.tr("FIND_US_ON"),
-                style: TextStyle(
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
                   color: Colors.black87,
                 ),
               ),
+
               const SizedBox(height: 20),
 
-              // Buttons in a nice grid-like layout
+              // Social Media Buttons
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
+                alignment: WrapAlignment.center,
                 children: [
+                  // Telegram
                   _socialButton(
-                    icon: Icons.telegram,
+                    icon: FontAwesomeIcons.telegram,
                     label: "Telegram",
-                    color: Colors.blue,
+                    color: const Color(0xFF0088CC),
                     url: "https://t.me/username",
                   ),
+
+                  // Facebook
                   _socialButton(
-                    icon: Icons.facebook,
+                    icon: FontAwesomeIcons.facebookF,
                     label: "Facebook",
-                    color: Colors.blueAccent,
+                    color: const Color(0xFF1877F2),
                     url: "https://facebook.com/username",
                   ),
+
+                  // Instagram
                   _socialButton(
-                    icon: Icons.camera_alt,
+                    icon: FontAwesomeIcons.instagram,
                     label: "Instagram",
-                    color: Colors.purple,
+                    color: const Color(0xFFE4405F),
                     url: "https://instagram.com/username",
                   ),
+
+                  // WhatsApp
                   _socialButton(
-                    icon: FontAwesomeIcons.whatsapp, // works fine
+                    icon: FontAwesomeIcons.whatsapp,
                     label: "WhatsApp",
-                    color: Colors.green,
+                    color: const Color(0xFF25D366),
                     url: "https://wa.me/989032926310",
                   ),
                 ],
@@ -78,10 +85,10 @@ void showSocialPopup(BuildContext context) {
 
               // Close Button
               TextButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(ctx),
                 child: Text(
                   languagesController.tr("CLOSE"),
-                  style: TextStyle(color: Colors.redAccent),
+                  style: const TextStyle(color: Colors.redAccent),
                 ),
               ),
             ],
@@ -92,8 +99,9 @@ void showSocialPopup(BuildContext context) {
   );
 }
 
+// Reusable Social Media Button
 Widget _socialButton({
-  required IconData icon,
+  required FaIconData icon,
   required String label,
   required Color color,
   required String url,
@@ -103,16 +111,11 @@ Widget _socialButton({
     child: ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       ),
-      icon: Icon(icon, color: Colors.white, size: 20),
-      label: Text(
-        label,
-        style: const TextStyle(color: Colors.white),
-      ),
+      icon: FaIcon(icon, color: Colors.white, size: 20),
+      label: Text(label, style: const TextStyle(color: Colors.white)),
       onPressed: () => _launchUrl(url),
     ),
   );

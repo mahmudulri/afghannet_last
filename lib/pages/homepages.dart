@@ -29,6 +29,7 @@ import '../global_controller/balance_controller.dart';
 import '../global_controller/font_controller.dart';
 import '../global_controller/page_controller.dart';
 import '../screens/country_selection.dart';
+import '../screens/recharge_screen.dart';
 import '../screens/service_screen.dart';
 import '../utils/colors.dart';
 import '../widgets/bottomsheet.dart';
@@ -53,11 +54,11 @@ class _HomepagesState extends State<Homepages> {
   ];
 
   final List<String> icons = [
-    "assets/icons/sim.png",
-    "assets/icons/social-bundles.png",
-    "assets/icons/dataplan.png",
     "assets/icons/credit-transfer.png",
-    "assets/icons/callsmsplan.png",
+    "assets/icons/social-bundles.png",
+    "assets/icons/credit-transfer.png",
+    "assets/icons/credit-transfer.png",
+    "assets/icons/social-bundles.png",
   ];
 
   DashboardController dashboardController = Get.put(DashboardController());
@@ -333,6 +334,7 @@ class _HomepagesState extends State<Homepages> {
       }
 
       return SafeArea(
+        top: false,
         child: Scaffold(
           key: _scaffoldKey,
           drawer: const MyDrawer(),
@@ -393,131 +395,133 @@ class _HomepagesState extends State<Homepages> {
   }
 
   Widget _buildTopBar() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFBF9FD),
-        border: Border(
-          bottom: BorderSide(color: AppColors.primaryColor.withOpacity(.05)),
+    return SafeArea(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 0, 12, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFBF9FD),
+          border: Border(
+            bottom: BorderSide(color: AppColors.primaryColor.withOpacity(.05)),
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          Obx(() {
-            final url = dashboardController
-                .alldashboardData
-                .value
-                .data
-                ?.userInfo
-                ?.profileImageUrl;
+        child: Row(
+          children: [
+            Obx(() {
+              final url = dashboardController
+                  .alldashboardData
+                  .value
+                  .data
+                  ?.userInfo
+                  ?.profileImageUrl;
 
-            return Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: AppColors.primaryColor.withOpacity(.10),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
+              return Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
                   color: AppColors.primaryColor.withOpacity(.10),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.primaryColor.withOpacity(.10),
+                  ),
+                  image: (url != null && url.isNotEmpty)
+                      ? DecorationImage(
+                          image: NetworkImage(url),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
                 ),
-                image: (url != null && url.isNotEmpty)
-                    ? DecorationImage(
-                        image: NetworkImage(url),
-                        fit: BoxFit.cover,
+                child: (url == null || url.isEmpty)
+                    ? const Icon(
+                        Icons.person_rounded,
+                        color: AppColors.primaryColor,
+                        size: 24,
                       )
                     : null,
-              ),
-              child: (url == null || url.isEmpty)
-                  ? const Icon(
-                      Icons.person_rounded,
-                      color: AppColors.primaryColor,
-                      size: 24,
-                    )
-                  : null,
-            );
-          }),
+              );
+            }),
 
-          const SizedBox(width: 11),
+            const SizedBox(width: 11),
 
-          Expanded(
-            child: Obx(
-              () => dashboardController.isLoading.value
-                  ? const SizedBox()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        KText(
-                          text: dashboardController
-                              .alldashboardData
-                              .value
-                              .data!
-                              .userInfo!
-                              .resellerName
-                              .toString(),
-                          color: const Color(0xFF28232E),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
-                        const SizedBox(height: 2),
-                        Visibility(
-                          visible:
+            Expanded(
+              child: Obx(
+                () => dashboardController.isLoading.value
+                    ? const SizedBox()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          KText(
+                            text: dashboardController
+                                .alldashboardData
+                                .value
+                                .data!
+                                .userInfo!
+                                .resellerName
+                                .toString(),
+                            color: const Color(0xFF28232E),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                          const SizedBox(height: 2),
+                          Visibility(
+                            visible:
+                                dashboardController
+                                        .alldashboardData
+                                        .value
+                                        .data
+                                        ?.resellerGroup !=
+                                    null &&
+                                dashboardController
+                                        .alldashboardData
+                                        .value
+                                        .data!
+                                        .resellerGroup !=
+                                    "null",
+                            child: Text(
                               dashboardController
                                       .alldashboardData
                                       .value
                                       .data
-                                      ?.resellerGroup !=
-                                  null &&
-                              dashboardController
-                                      .alldashboardData
-                                      .value
-                                      .data!
-                                      .resellerGroup !=
-                                  "null",
-                          child: Text(
-                            dashboardController
-                                    .alldashboardData
-                                    .value
-                                    .data
-                                    ?.resellerGroup ??
-                                '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF938C9A),
+                                      ?.resellerGroup ??
+                                  '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF938C9A),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+              ),
             ),
-          ),
 
-          _buildNotificationButton(),
+            _buildNotificationButton(),
 
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
 
-          _buildHeaderAction(
-            onTap: () {
-              Get.to(() => AccountingBaseScreen());
-            },
-            child: const Icon(
-              Icons.account_balance_rounded,
-              color: AppColors.primaryColor,
-              size: 21,
+            _buildHeaderAction(
+              onTap: () {
+                Get.to(() => AccountingBaseScreen());
+              },
+              child: const Icon(
+                Icons.account_balance_rounded,
+                color: AppColors.primaryColor,
+                size: 21,
+              ),
             ),
-          ),
 
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
 
-          _buildHeaderAction(
-            onTap: () {
-              _scaffoldKey.currentState?.openDrawer();
-            },
-            child: Center(child: MenuiconWIdget()),
-          ),
-        ],
+            _buildHeaderAction(
+              onTap: () {
+                _scaffoldKey.currentState?.openDrawer();
+              },
+              child: Center(child: MenuiconWIdget()),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -762,12 +766,10 @@ class _HomepagesState extends State<Homepages> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          formattedDate,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: Colors.white.withOpacity(.68),
-                          ),
+                        NText(
+                          text: formattedDate,
+                          fontSize: 10.5,
+                          color: Colors.white.withOpacity(.68),
                         ),
                       ],
                     ),
@@ -778,25 +780,24 @@ class _HomepagesState extends State<Homepages> {
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(
-                                NumberFormat.currency(
-                                  locale: 'en_US',
-                                  symbol: '',
-                                  decimalDigits: 2,
-                                ).format(
-                                  double.tryParse(
-                                        dashboardController
-                                            .userBalanceController
-                                            .balance
-                                            .toString(),
-                                      ) ??
-                                      0,
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
+                              NText(
+                                text:
+                                    NumberFormat.currency(
+                                      locale: 'en_US',
+                                      symbol: '',
+                                      decimalDigits: 2,
+                                    ).format(
+                                      double.tryParse(
+                                            dashboardController
+                                                .userBalanceController
+                                                .balance
+                                                .toString(),
+                                          ) ??
+                                          0,
+                                    ),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
                               ),
                               const SizedBox(height: 1),
                               Text(
@@ -926,26 +927,84 @@ class _HomepagesState extends State<Homepages> {
                   color: Colors.transparent,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: () {
-                      box.write("service_category_id", data.id);
+                    onTap: () async {
+                      // Save selected category and clear old filters.
+                      await box.write("service_category_id", data.id);
+                      await box.write(
+                        "catName",
+                        data.categoryName?.toString() ?? "",
+                      );
+                      await box.write("validity_type", "");
+                      await box.write("search_tag", "");
+                      await box.write("company_id", "");
+                      await box.write("countryName", "");
+                      await box.write("maxlength", "");
+                      await box.write("enable_operator_lookup", false);
 
-                      if (data.type.toString() == "nonsocial") {
+                      // Remove the previous country selection, not write
+                      // country_id for categories that skip country selection.
+                      await box.remove("country_id");
+
+                      // API flag, not the category type, controls whether
+                      // the user must select a country first.
+                      if (data.requiresCountrySelection == true) {
                         mypagecontroller.changePage(
                           InternetPack(),
                           isMainPage: false,
                         );
-                      } else {
-                        box.write("validity_type", "");
-                        box.write("search_tag", "");
-                        box.write("service_category_id", data.id);
-                        box.write("country_id", "");
-                        box.write("company_id", "");
+                        return;
+                      }
 
+                      // Direct service flow for non-nonsocial categories.
+                      if (data.type?.trim().toLowerCase() != "nonsocial") {
                         mypagecontroller.changePage(
                           ServiceScreen(),
                           isMainPage: false,
                         );
+                        return;
                       }
+
+                      // Direct recharge flow. Read country metadata from
+                      // the category only when it has a single country;
+                      // never write country_id in this branch.
+                      bool enableOperatorLookup = false;
+                      final countries = data.services
+                          ?.map((service) => service.company?.country)
+                          .where((country) => country?.id != null)
+                          .toList();
+
+                      if (countries != null && countries.isNotEmpty) {
+                        final countryIds = countries
+                            .map((country) => country!.id)
+                            .toSet();
+                        if (countryIds.length == 1) {
+                          final country = countries.first!;
+                          enableOperatorLookup =
+                              country.enableOperatorLookup ?? false;
+                          await box.write(
+                            "countryName",
+                            country.countryName ?? "",
+                          );
+                          await box.write(
+                            "maxlength",
+                            country.phoneNumberLength?.toString() ?? "",
+                          );
+                          await box.write(
+                            "enable_operator_lookup",
+                            enableOperatorLookup,
+                          );
+                        }
+                      }
+
+                      // The controller already exists in Homepages.
+                      bundleController.resetBundles();
+
+                      mypagecontroller.changePage(
+                        RechargeScreen(
+                          enableOperatorLookup: enableOperatorLookup,
+                        ),
+                        isMainPage: false,
+                      );
                     },
                     child: Ink(
                       decoration: BoxDecoration(
@@ -961,15 +1020,15 @@ class _HomepagesState extends State<Homepages> {
                         ],
                       ),
                       padding: const EdgeInsets.symmetric(
-                        vertical: 13,
+                        vertical: 8,
                         horizontal: 8,
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
-                            height: 50,
-                            width: 50,
+                            height: 45,
+                            width: 45,
                             decoration: BoxDecoration(
                               color: color,
                               borderRadius: BorderRadius.circular(16),
@@ -989,7 +1048,7 @@ class _HomepagesState extends State<Homepages> {
                                   ),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 2),
 
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -1001,7 +1060,7 @@ class _HomepagesState extends State<Homepages> {
                               style: TextStyle(
                                 color: const Color(0xFF49434F),
                                 fontWeight: FontWeight.w700,
-                                fontSize: screenHeight * 0.0138,
+                                fontSize: screenHeight * 0.012,
                                 height: 1.25,
                                 fontFamily:
                                     box.read("language").toString() == "Fa"
@@ -1011,11 +1070,11 @@ class _HomepagesState extends State<Homepages> {
                             ),
                           ),
 
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
 
                           Container(
                             width: 22,
-                            height: 3,
+                            height: 2,
                             decoration: BoxDecoration(
                               color: AppColors.primaryColor.withOpacity(.22),
                               borderRadius: BorderRadius.circular(10),

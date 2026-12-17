@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-
-import 'package:lottie/lottie.dart';
+import 'package:afghannet/accounting/controllers/accounting_currency_controller.dart';
+import 'package:afghannet/accounting/controllers/statistic_controller.dart';
+import 'package:afghannet/accounting/pages/accounts.dart';
 import 'package:afghannet/accounting/pages/alltransactions.dart';
 import 'package:afghannet/accounting/pages/counter_party.dart';
-import '../global_controller/languages_controller.dart';
-import '../utils/colors.dart';
-import 'controllers/accounting_currency_controller.dart';
-import 'controllers/statistic_controller.dart';
-import 'pages/accounts.dart';
-import 'pages/offices.dart';
+import 'package:afghannet/accounting/pages/offices.dart';
+import 'package:afghannet/global_controller/languages_controller.dart';
+import 'package:afghannet/utils/colors.dart';
+import 'package:afghannet/widgets/custom_text.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:lottie/lottie.dart';
 
 class AccountingBaseScreen extends StatefulWidget {
   const AccountingBaseScreen({super.key});
@@ -19,46 +19,58 @@ class AccountingBaseScreen extends StatefulWidget {
 }
 
 class _AccountingBaseScreenState extends State<AccountingBaseScreen> {
-  final languagesController = Get.find<LanguagesController>();
+  final LanguagesController languagesController =
+      Get.find<LanguagesController>();
 
-  AccountingCurrencyController currencyController = Get.put(
+  final AccountingCurrencyController currencyController = Get.put(
     AccountingCurrencyController(),
   );
-  StatisticController statisticController = Get.put(StatisticController());
+
+  final StatisticController statisticController = Get.put(
+    StatisticController(),
+  );
+
+  late final List<Widget> _pages;
 
   bool showMain = false;
-
   int currentIndex = 0;
-  late Widget currentPage;
-
-  final List<Widget> _pages = [
-    Offices(),
-    AccountsPage(),
-    CounterParty(),
-    Alltransactions(),
-    // Inventory(),
-  ];
 
   @override
   void initState() {
     super.initState();
-    currentPage = Offices();
+
+    _pages = [Offices(), AccountsPage(), CounterParty(), Alltransactions()];
+
     _showIntroAnimation();
   }
 
   void _showIntroAnimation() {
-    setState(() => showMain = false);
+    setState(() {
+      showMain = false;
+    });
 
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() => showMain = true);
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (!mounted) {
+        return;
       }
+
+      setState(() {
+        showMain = true;
+      });
     });
   }
 
   Future<bool> _onWillPop() async {
-    setState(() => showMain = false);
-    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted) {
+      return true;
+    }
+
+    setState(() {
+      showMain = false;
+    });
+
+    await Future<void>.delayed(const Duration(seconds: 2));
+
     return true;
   }
 
@@ -67,158 +79,238 @@ class _AccountingBaseScreenState extends State<AccountingBaseScreen> {
     return WillPopScope(
       onWillPop: _onWillPop,
       child: Scaffold(
-        backgroundColor: Color(0xff3498db),
+        backgroundColor: AppColors.primaryColor,
         body: AnimatedSwitcher(
-          duration: Duration(milliseconds: 800),
+          duration: const Duration(milliseconds: 650),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) {
+            final curvedAnimation = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+
             return FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: animation, child: child),
+              opacity: curvedAnimation,
+              child: ScaleTransition(
+                scale: Tween<double>(
+                  begin: 0.97,
+                  end: 1,
+                ).animate(curvedAnimation),
+                child: child,
+              ),
             );
           },
-          child: showMain ? _mainScaffold() : _introImage(),
+          child: showMain ? _mainScaffold() : _introView(),
         ),
       ),
     );
   }
 
-  Widget _introImage() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Lottie.asset(
-            'assets/loties/accounting.json',
-            key: ValueKey('intro'),
-            width: 200,
-            height: 300,
-          ),
-          Text(
-            languagesController.tr("MY_ACCOUNTING"),
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+  Widget _introView() {
+    return Container(
+      key: const ValueKey("accounting_intro"),
+      width: double.infinity,
+      height: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryColor,
+            AppColors.primarycolor2,
+            AppColors.afghannetTurquoise,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 220,
+                  height: 220,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.10),
+                    borderRadius: BorderRadius.circular(34),
+                    border: Border.all(color: Colors.white.withOpacity(0.14)),
+                  ),
+                  child: Lottie.asset(
+                    "assets/loties/accounting.json",
+                    key: const ValueKey("accounting_lottie"),
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                NText(
+                  text: languagesController.tr("MY_ACCOUNTING"),
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 9),
+                Container(
+                  width: 56,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.78),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _mainScaffold() {
     return Scaffold(
-      body: currentPage,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(color: Color(0xFFC5E3FF)),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 68,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-              ),
-              child: BottomAppBar(
-                elevation: 7,
-                padding: EdgeInsets.zero,
-                shape: const CircularNotchedRectangle(),
-                notchMargin: 10,
-                color: Colors.white,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _navItem(
-                        icon: Icons.dashboard,
-                        index: 0,
-                        label: languagesController.tr("OFFICES"),
-                      ),
-                    ),
-                    Expanded(
-                      child: _navItem(
-                        icon: Icons.account_balance,
-                        index: 1,
-                        label: languagesController.tr("ACCOUNTS"),
-                      ),
-                    ),
-                    Expanded(
-                      child: _navItem(
-                        icon: Icons.people_alt,
-                        index: 2,
-                        label: languagesController.tr("COUNTER_PARTY"),
-                      ),
-                    ),
-                    Expanded(
-                      child: _navItem(
-                        icon: Icons.swap_horiz,
-                        index: 3,
-                        label: languagesController.tr("TRANSACTIONS"),
-                      ),
-                    ),
-                    // Expanded(
-                    //   child: _navItem(
-                    //     icon: Icons.inventory_2,
-                    //     index: 4,
-                    //     label: languagesController.tr("INVENTORY"),
-                    //   ),
-                    // ),
-                  ],
-                ),
+      key: const ValueKey("accounting_main"),
+      backgroundColor: AppColors.afghannetBackground,
+      body: IndexedStack(index: currentIndex, children: _pages),
+      bottomNavigationBar: _buildBottomNavigation(),
+    );
+  }
+
+  Widget _buildBottomNavigation() {
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 80,
+        margin: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.primaryColor.withOpacity(0.05)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryColor.withOpacity(0.08),
+              blurRadius: 18,
+              offset: const Offset(0, 7),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _navItem(
+                icon: Icons.business_rounded,
+                index: 0,
+                label: languagesController.tr("OFFICES"),
               ),
             ),
-          ),
+            Expanded(
+              child: _navItem(
+                icon: Icons.account_balance_wallet_rounded,
+                index: 1,
+                label: languagesController.tr("ACCOUNTS"),
+              ),
+            ),
+            Expanded(
+              child: _navItem(
+                icon: Icons.people_alt_rounded,
+                index: 2,
+                label: languagesController.tr("COUNTER_PARTY"),
+              ),
+            ),
+            Expanded(
+              child: _navItem(
+                icon: Icons.swap_horiz_rounded,
+                index: 3,
+                label: languagesController.tr("TRANSACTIONS"),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// 🔹 Bottom nav item builder
   Widget _navItem({
     required IconData icon,
     required int index,
     required String label,
   }) {
-    final bool isActive = currentIndex == index;
+    final isActive = currentIndex == index;
 
-    return InkWell(
-      onTap: () {
-        setState(() {
-          currentIndex = index;
-          currentPage = _pages[index];
-        });
-      },
-      child: SizedBox.expand(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 21,
-              color: isActive
-                  ? AppColors.primaryColor
-                  : const Color(0xFF667085),
-            ),
-            const SizedBox(height: 2),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 9,
-                  height: 1,
-                  color: isActive
-                      ? AppColors.primaryColor
-                      : const Color(0xFF667085),
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          if (currentIndex == index) {
+            return;
+          }
+
+          setState(() {
+            currentIndex = index;
+          });
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.afghannetTurquoise.withOpacity(0.09)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: 30,
+                width: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: isActive
+                      ? const LinearGradient(
+                          colors: [
+                            AppColors.primarycolor2,
+                            AppColors.afghannetTurquoise,
+                          ],
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: isActive ? Colors.white : AppColors.fontColor,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 3),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: NText(
+                    text: label,
+                    color: isActive
+                        ? AppColors.primaryColor
+                        : AppColors.fontColor,
+                    fontSize: 10.5,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

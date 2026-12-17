@@ -1,14 +1,17 @@
+import 'package:afghannet/accounting/controllers/accounting_currency_controller.dart';
+import 'package:afghannet/accounting/controllers/allaccount_list_controller.dart';
+import 'package:afghannet/accounting/controllers/counter_party_controller.dart';
+import 'package:afghannet/accounting/controllers/office_list_controller.dart';
+import 'package:afghannet/accounting/create_account_screen.dart';
+import 'package:afghannet/accounting/models/allaccount_model.dart';
+import 'package:afghannet/accounting/screens/account_details_screen.dart';
+import 'package:afghannet/global_controller/languages_controller.dart';
+import 'package:afghannet/helpers/language_changer.dart';
+import '../../helpers/money_format_helper.dart';
+import 'package:afghannet/utils/colors.dart';
+import 'package:afghannet/widgets/custom_text.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:afghannet/helpers/language_changer.dart';
-import '../../global_controller/languages_controller.dart';
-import '../../utils/colors.dart';
-import '../controllers/accounting_currency_controller.dart';
-import '../controllers/allaccount_list_controller.dart';
-import '../controllers/office_list_controller.dart';
-import '../create_account_screen.dart';
-import '../models/allaccount_model.dart';
-import '../screens/account_details_screen.dart';
 
 class AccountsPage extends StatefulWidget {
   const AccountsPage({super.key});
@@ -36,527 +39,1457 @@ class _AccountsPageState extends State<AccountsPage> {
       ? Get.find<AccountingCurrencyController>()
       : Get.put(AccountingCurrencyController());
 
+  final CounterPartyController counterPartyController =
+      Get.isRegistered<CounterPartyController>()
+      ? Get.find<CounterPartyController>()
+      : Get.put(CounterPartyController());
+
+  final ScrollController scrollController = ScrollController();
+  final TextEditingController searchController = TextEditingController();
+
+  bool _isLoadingMore = false;
+
   @override
   void initState() {
     super.initState();
-    accountListController.fetchaccount();
+
+    scrollController.addListener(_onScroll);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadInitialData();
+    });
+  }
+
+  Future<void> _loadInitialData() async {
+    searchController.text = accountListController.searchText.value;
+
+    accountListController.initialpage = 1;
+    accountListController.finalList.clear();
+
+    await accountListController.fetchaccount();
+
+    if ((currencyController.allcurrencylist.value.data?.currencies?.isEmpty ??
+            true) &&
+        !currencyController.isLoading.value) {
+      currencyController.fetchCurrencyList();
+    }
+
+    if (counterPartyController.finalList.isEmpty &&
+        !counterPartyController.isLoading.value) {
+      counterPartyController.initialpage = 1;
+      counterPartyController.fetchcounterpary();
+    }
+
+    if (officeListController.finalList.isEmpty &&
+        !officeListController.isLoading.value) {
+      officeListController.initialpage = 1;
+      officeListController.fetchofficelist();
+    }
+  }
+
+  Future<void> _refreshAccounts() async {
+    accountListController.initialpage = 1;
+    accountListController.finalList.clear();
+
+    await accountListController.fetchaccount();
+  }
+
+  void _onScroll() {
+    if (!scrollController.hasClients) {
+      return;
+    }
+
+    if (scrollController.position.extentAfter < 250) {
+      _loadMoreAccounts();
+    }
+  }
+
+  Future<void> _loadMoreAccounts() async {
+    if (_isLoadingMore || accountListController.isLoading.value) {
+      return;
+    }
+
+    final totalPages =
+        accountListController
+            .accountlist
+            .value
+            .payload
+            ?.pagination
+            ?.totalPages ??
+        0;
+
+    final currentPage = accountListController.initialpage;
+
+    if (totalPages <= 0 || currentPage >= totalPages) {
+      return;
+    }
+
+    final nextPage = currentPage + 1;
+
+    if (mounted) {
+      setState(() {
+        _isLoadingMore = true;
+      });
+    }
+
+    try {
+      accountListController.initialpage = nextPage;
+      await accountListController.fetchaccount();
+    } catch (_) {
+      accountListController.initialpage = currentPage;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    scrollController.removeListener(_onScroll);
+    scrollController.dispose();
+    searchController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    var screenHeight = MediaQuery.of(context).size.height;
-    var screenWidth = MediaQuery.of(context).size.width;
-    return SafeArea(
-      top: false,
-      child: Scaffold(
-        backgroundColor: AppColors.listbuilderboxColor,
+    return Scaffold(
+      backgroundColor: AppColors.afghannetBackground,
+      appBar: _buildAppBar(),
+      body: Obx(() {
+        final isLoading = accountListController.isLoading.value;
 
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          backgroundColor: AppColors.listbuilderboxColor,
-          surfaceTintColor: AppColors.listbuilderboxColor,
-          titleSpacing: 15,
+        final hasRawData = accountListController.finalList.isNotEmpty;
 
-          title: Row(
-            children: [
-              Text(
-                languagesController.tr("ACCOUNTS"),
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+        final List<Account> visibleAccounts =
+            accountListController.visibleAccounts;
 
-              const Spacer(),
+        final activeFilterCount = accountListController.activeFilterCount;
 
-              const LanguageSelectorButton(size: 42, iconSize: 25),
+        return Column(
+          children: [
+            const SizedBox(height: 7),
+            _buildSearchAndFilter(activeFilterCount),
+            if (activeFilterCount > 0) ...[
+              const SizedBox(height: 7),
+              _buildActiveFilters(),
             ],
-          ),
-        ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: _buildAccountContent(
+                isLoading: isLoading,
+                hasRawData: hasRawData,
+                visibleAccounts: visibleAccounts,
+              ),
+            ),
+            _buildAddAccountButton(),
+          ],
+        );
+      }),
+    );
+  }
 
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [AppColors.secondaryColor, AppColors.primarycolor2],
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 58,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.white,
+      backgroundColor: Colors.white,
+      titleSpacing: 12,
+      title: Row(
+        children: [
+          // _appBarButton(icon: Icons.arrow_back_rounded, onTap: Get.back),
+          // const SizedBox(width: 10),
+          Expanded(
+            child: NText(
+              text: languagesController.tr("ACCOUNTS"),
+              color: AppColors.primaryColor,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-
-          child: Obx(() {
-            final bool isLoading = accountListController.isLoading.value;
-
-            final List<Account> accounts =
-                accountListController.accountlist.value.data?.accounts ?? [];
-
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Column(
-                children: [
-                  Container(
-                    height: 50,
-                    width: screenWidth,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.secondaryColor,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Center(
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 10),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.search,
-                                      size: 30,
-                                      color: Colors.grey.shade500,
-                                    ),
-
-                                    Expanded(
-                                      child: TextField(
-                                        decoration: InputDecoration(
-                                          border: InputBorder.none,
-                                          hintText: languagesController.tr(
-                                            "NAME",
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Container(
-                          height: 55,
-                          width: 55,
-                          decoration: BoxDecoration(
-                            color: AppColors.secondaryColor,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.all(10.0),
-                            child: Image.asset("assets/icons/filter.png"),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 8),
-
-                  Expanded(
-                    child: isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : accounts.isEmpty
-                        ? RefreshIndicator(
-                            onRefresh: () async {
-                              await accountListController.fetchaccount();
-                            },
-                            child: ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              children: [
-                                SizedBox(
-                                  height: screenHeight * 0.42,
-                                  child: Center(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          height: 72,
-                                          width: 72,
-                                          decoration: BoxDecoration(
-                                            color:
-                                                AppColors.listbuilderboxColor,
-                                            borderRadius: BorderRadius.circular(
-                                              18,
-                                            ),
-                                            border: Border.all(
-                                              color: AppColors.secondaryColor,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons
-                                                .account_balance_wallet_outlined,
-                                            size: 34,
-                                            color: Colors.grey.shade400,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 14),
-                                        Text(
-                                          languagesController.tr(
-                                            "NO_ACCOUNTS_FOUND",
-                                          ),
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: Colors.grey.shade600,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: () async {
-                              await accountListController.fetchaccount();
-                            },
-                            child: ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-
-                              itemCount: accounts.length,
-
-                              itemBuilder: (context, index) {
-                                final Account account = accounts[index];
-
-                                return InkWell(
-                                  onTap: () {
-                                    Get.to(
-                                      () => AccountDetailsScreen(
-                                        accountID: account.id.toString(),
-                                      ),
-                                    );
-                                  },
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Container(
-                                    margin: const EdgeInsets.only(bottom: 7),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.listbuilderboxColor,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: AppColors.secondaryColor,
-                                        width: 1,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.04),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 44,
-                                          height: 44,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: AppColors.secondaryColor,
-                                            borderRadius: BorderRadius.circular(
-                                              11,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            account.currencyCode ?? "--",
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: AppColors.primaryColor,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-
-                                        const SizedBox(width: 11),
-
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                account.name ?? "---",
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  color: Colors.black87,
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-
-                                              const SizedBox(height: 5),
-
-                                              Row(
-                                                children: [
-                                                  Icon(
-                                                    Icons
-                                                        .currency_exchange_rounded,
-                                                    size: 14,
-                                                    color: Colors.grey.shade500,
-                                                  ),
-
-                                                  const SizedBox(width: 4),
-
-                                                  Text(
-                                                    account.currencyCode ??
-                                                        "---",
-                                                    style: TextStyle(
-                                                      color:
-                                                          Colors.grey.shade600,
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-
-                                        const SizedBox(width: 10),
-
-                                        Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.end,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            // Text(
-                                            //   languagesController.tr("BALANCE"),
-                                            //   style: TextStyle(
-                                            //     color: Colors.grey.shade500,
-                                            //     fontSize: 10,
-                                            //     fontWeight: FontWeight.w400,
-                                            //   ),
-                                            // ),
-
-                                            // const SizedBox(height: 5),
-                                            Text(
-                                              "${account.currency?.symbol ?? account.currencyCode ?? ""} "
-                                              "${_formatAmount(account.currentBalance)}",
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: AppColors.primaryColor,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-
-                                        const SizedBox(width: 4),
-
-                                        Icon(
-                                          Icons.chevron_right_rounded,
-                                          size: 21,
-                                          color: Colors.grey.shade400,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                  ),
-                  SizedBox(height: 5),
-                  GestureDetector(
-                    onTap: () {
-                      Get.to(() => CreateAccountScreen());
-                    },
-                    child: Container(
-                      height: 55,
-                      width: screenWidth,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Text(
-                          languagesController.tr("ADD_NEW_ACCOUNT"),
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 3),
-                ],
+          const SizedBox(width: 8),
+          Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: AppColors.afghannetBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primaryColor.withOpacity(0.05),
               ),
-            );
-          }),
+            ),
+            child: const LanguageSelectorButton(size: 38, iconSize: 21),
+          ),
+        ],
+      ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          height: 1,
+          color: AppColors.primaryColor.withOpacity(0.045),
         ),
       ),
     );
   }
 
+  Widget _appBarButton({required IconData icon, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 38,
+        width: 38,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.afghannetBackground,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.afghannetTurquoise.withOpacity(0.10),
+          ),
+        ),
+        child: Icon(icon, color: AppColors.primaryColor, size: 21),
+      ),
+    );
+  }
+
+  Widget _buildSearchAndFilter(int activeFilterCount) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.primaryColor.withOpacity(0.045),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.primaryColor.withOpacity(0.06)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primaryColor.withOpacity(0.05),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: AppColors.afghannetTurquoise,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: TextField(
+                        controller: searchController,
+                        onChanged: accountListController.setSearchText,
+                        onSubmitted: accountListController.submitSearch,
+                        textInputAction: TextInputAction.search,
+                        cursorColor: AppColors.afghannetTurquoise,
+                        style: const TextStyle(
+                          color: AppColors.primaryColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          hintText: languagesController.tr("NAME"),
+                          isDense: true,
+                          hintStyle: TextStyle(
+                            color: AppColors.fontColor.withOpacity(0.75),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (accountListController.searchText.value.isNotEmpty)
+                      GestureDetector(
+                        onTap: () async {
+                          searchController.clear();
+                          await accountListController.clearSearch();
+                        },
+                        child: Container(
+                          height: 28,
+                          width: 28,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.afghannetBackground,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 16,
+                            color: AppColors.fontColor,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 7),
+            GestureDetector(
+              onTap: _showFilterSheet,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    height: 46,
+                    width: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          AppColors.primarycolor2,
+                          AppColors.afghannetTurquoise,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.tune_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  if (activeFilterCount > 0)
+                    Positioned(
+                      right: -4,
+                      top: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: 19,
+                          minWidth: 19,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE05263),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: NText(
+                          text: activeFilterCount.toString(),
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActiveFilters() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            if (accountListController.selectedCurrencyCode.value != null)
+              _activeFilterChip(
+                icon: Icons.currency_exchange_rounded,
+                label: accountListController.selectedCurrencyCode.value ?? "",
+                onDeleted: () async {
+                  await accountListController.applyFilters(
+                    currencyCode: null,
+                    counterpartyId:
+                        accountListController.selectedCounterpartyId.value,
+                    officeId: accountListController.selectedOfficeId.value,
+                    balanceStatus:
+                        accountListController.selectedBalanceStatus.value,
+                  );
+                },
+              ),
+            if (accountListController.selectedCounterpartyId.value != null)
+              _activeFilterChip(
+                icon: Icons.person_outline_rounded,
+                label: _selectedCounterpartyName(),
+                onDeleted: () async {
+                  await accountListController.applyFilters(
+                    currencyCode:
+                        accountListController.selectedCurrencyCode.value,
+                    counterpartyId: null,
+                    officeId: accountListController.selectedOfficeId.value,
+                    balanceStatus:
+                        accountListController.selectedBalanceStatus.value,
+                  );
+                },
+              ),
+            if (accountListController.selectedOfficeId.value != null)
+              _activeFilterChip(
+                icon: Icons.business_outlined,
+                label: _selectedOfficeName(),
+                onDeleted: () async {
+                  await accountListController.applyFilters(
+                    currencyCode:
+                        accountListController.selectedCurrencyCode.value,
+                    counterpartyId:
+                        accountListController.selectedCounterpartyId.value,
+                    officeId: null,
+                    balanceStatus:
+                        accountListController.selectedBalanceStatus.value,
+                  );
+                },
+              ),
+            if (accountListController.selectedBalanceStatus.value != null)
+              _activeFilterChip(
+                icon: Icons.account_balance_wallet_outlined,
+                label: _selectedBalanceStatusLabel(),
+                onDeleted: () async {
+                  await accountListController.applyFilters(
+                    currencyCode:
+                        accountListController.selectedCurrencyCode.value,
+                    counterpartyId:
+                        accountListController.selectedCounterpartyId.value,
+                    officeId: accountListController.selectedOfficeId.value,
+                    balanceStatus: null,
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountContent({
+    required bool isLoading,
+    required bool hasRawData,
+    required List<Account> visibleAccounts,
+  }) {
+    if (isLoading && !hasRawData) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.afghannetTurquoise),
+      );
+    }
+
+    if (visibleAccounts.isEmpty) {
+      return RefreshIndicator(
+        color: AppColors.afghannetTurquoise,
+        onRefresh: _refreshAccounts,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 70),
+          children: [
+            Column(
+              children: [
+                Container(
+                  height: 68,
+                  width: 68,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.afghannetTurquoise.withOpacity(0.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 31,
+                    color: AppColors.afghannetTurquoise,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                NText(
+                  text: languagesController.tr("NO_ACCOUNTS_FOUND"),
+                  color: AppColors.fontColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColors.afghannetTurquoise,
+      onRefresh: _refreshAccounts,
+      child: ListView.separated(
+        controller: scrollController,
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+        itemCount: visibleAccounts.length + (_isLoadingMore ? 1 : 0),
+        separatorBuilder: (context, index) {
+          return const SizedBox(height: 8);
+        },
+        itemBuilder: (context, index) {
+          if (index == visibleAccounts.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Center(
+                child: SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.afghannetTurquoise,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return _buildAccountCard(visibleAccounts[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildAccountCard(Account account) {
+    final balanceValue =
+        double.tryParse(account.currentBalance?.toString() ?? "0") ?? 0;
+
+    final isBalanceSettled = balanceValue == 0;
+
+    final heOwes = balanceValue < 0;
+
+    final balanceRelationText = isBalanceSettled
+        ? languagesController.tr("BALANCE_SETTLED")
+        : heOwes
+        ? languagesController.tr("HE_OWE")
+        : languagesController.tr("HE_OWED");
+
+    final balanceColor = isBalanceSettled
+        ? const Color(0xFF667085)
+        : heOwes
+        ? const Color(0xFFE05263)
+        : AppColors.afghannetTurquoise;
+
+    final balanceRelationIcon = isBalanceSettled
+        ? Icons.check_circle_outline_rounded
+        : heOwes
+        ? Icons.south_west_rounded
+        : Icons.north_east_rounded;
+
+    final currencyCode = account.currencyCode ?? "--";
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Get.to(() => AccountDetailsScreen(accountID: account.id.toString()));
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: AppColors.primaryColor.withOpacity(0.055),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryColor.withOpacity(0.035),
+                blurRadius: 11,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                height: 46,
+                width: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      AppColors.primarycolor2,
+                      AppColors.afghannetTurquoise,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: NText(
+                  text: currencyCode,
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: NText(
+                  text: account.name ?? "---",
+                  color: AppColors.primaryColor,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  height: 1.25,
+                ),
+              ),
+
+              const Spacer(),
+
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  NText(
+                    text:
+                        "${account.currency?.symbol ?? currencyCode} "
+                        "${formatMoney(account.currentBalance)}",
+                    color: balanceColor,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(balanceRelationIcon, size: 12, color: balanceColor),
+                      const SizedBox(width: 4),
+                      NText(
+                        text: balanceRelationText,
+                        color: balanceColor,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w600,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddAccountButton() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: GestureDetector(
+          onTap: () {
+            Get.to(() => CreateAccountScreen());
+          },
+          child: Container(
+            height: 50,
+            width: double.infinity,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.primarycolor2, AppColors.afghannetTurquoise],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.afghannetTurquoise.withOpacity(0.18),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.add_rounded, color: Colors.white, size: 19),
+                const SizedBox(width: 6),
+                NText(
+                  text: languagesController.tr("ADD_NEW_ACCOUNT"),
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showFilterSheet() async {
+    if ((currencyController.allcurrencylist.value.data?.currencies?.isEmpty ??
+            true) &&
+        !currencyController.isLoading.value) {
+      currencyController.fetchCurrencyList();
+    }
+
+    if (counterPartyController.finalList.isEmpty &&
+        !counterPartyController.isLoading.value) {
+      counterPartyController.initialpage = 1;
+      counterPartyController.fetchcounterpary();
+    }
+
+    if (officeListController.finalList.isEmpty &&
+        !officeListController.isLoading.value) {
+      officeListController.initialpage = 1;
+      officeListController.fetchofficelist();
+    }
+
+    String? tempCurrencyCode = accountListController.selectedCurrencyCode.value;
+
+    int? tempCounterpartyId =
+        accountListController.selectedCounterpartyId.value;
+
+    int? tempOfficeId = accountListController.selectedOfficeId.value;
+
+    String? tempBalanceStatus =
+        accountListController.selectedBalanceStatus.value;
+
+    await Get.bottomSheet(
+      StatefulBuilder(
+        builder: (context, setSheetState) {
+          return SafeArea(
+            top: false,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.88,
+              ),
+              margin: const EdgeInsets.all(10),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.fontColor.withOpacity(0.25),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Container(
+                          height: 34,
+                          width: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                AppColors.primarycolor2,
+                                AppColors.afghannetTurquoise,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.tune_rounded,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: NText(
+                            text: languagesController.tr("FILTER"),
+                            color: AppColors.primaryColor,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: Get.back,
+                          child: Container(
+                            height: 32,
+                            width: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppColors.afghannetBackground,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              color: AppColors.fontColor,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _filterLabel(languagesController.tr("CURRENCY")),
+                    const SizedBox(height: 7),
+                    Obx(() {
+                      final currencies =
+                          currencyController
+                              .allcurrencylist
+                              .value
+                              .data
+                              ?.currencies ??
+                          [];
+
+                      final Map<String, dynamic> uniqueCurrencyMap = {};
+
+                      for (final currency in currencies) {
+                        final code = currency.code?.trim() ?? "";
+
+                        if (code.isNotEmpty) {
+                          uniqueCurrencyMap[code] = currency;
+                        }
+                      }
+
+                      final uniqueCurrencies = uniqueCurrencyMap.values
+                          .toList();
+
+                      if (currencyController.isLoading.value &&
+                          uniqueCurrencies.isEmpty) {
+                        return _filterLoadingBox();
+                      }
+
+                      final dropdownValue = tempCurrencyCode ?? "";
+
+                      return DropdownButtonFormField<String>(
+                        value: uniqueCurrencyMap.containsKey(dropdownValue)
+                            ? dropdownValue
+                            : "",
+                        isExpanded: true,
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.fontColor,
+                        ),
+                        decoration: _filterInputDecoration(),
+                        items: [
+                          DropdownMenuItem<String>(
+                            value: "",
+                            child: NText(
+                              text: languagesController.tr("SELECT_CURRENCY"),
+                              color: AppColors.fontColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          ...uniqueCurrencies.map(
+                            (currency) => DropdownMenuItem<String>(
+                              value: currency.code.toString(),
+                              child: NText(
+                                text:
+                                    "${currency.name ?? currency.code ?? ""} (${currency.code ?? ""})",
+                                color: AppColors.primaryColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          setSheetState(() {
+                            tempCurrencyCode = value == null || value.isEmpty
+                                ? null
+                                : value;
+                          });
+                        },
+                      );
+                    }),
+                    const SizedBox(height: 15),
+                    _filterLabel(languagesController.tr("COUNTER_PARTY")),
+                    const SizedBox(height: 7),
+                    Obx(() {
+                      final counterparties = counterPartyController.finalList;
+
+                      final Map<int, dynamic> uniqueCounterpartyMap = {};
+
+                      for (final counterparty in counterparties) {
+                        final id = counterparty.id;
+
+                        if (id != null) {
+                          uniqueCounterpartyMap[id] = counterparty;
+                        }
+                      }
+
+                      final uniqueCounterparties = uniqueCounterpartyMap.values
+                          .toList();
+
+                      if (counterPartyController.isLoading.value &&
+                          uniqueCounterparties.isEmpty) {
+                        return _filterLoadingBox();
+                      }
+
+                      final dropdownValue = tempCounterpartyId ?? 0;
+
+                      return DropdownButtonFormField<int>(
+                        value: uniqueCounterpartyMap.containsKey(dropdownValue)
+                            ? dropdownValue
+                            : 0,
+                        isExpanded: true,
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.fontColor,
+                        ),
+                        decoration: _filterInputDecoration(),
+                        items: [
+                          DropdownMenuItem<int>(
+                            value: 0,
+                            child: NText(
+                              text: languagesController.tr(
+                                "SELECT_COUNTER_PARTY",
+                              ),
+                              color: AppColors.fontColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          ...uniqueCounterparties.map(
+                            (counterparty) => DropdownMenuItem<int>(
+                              value: counterparty.id,
+                              child: NText(
+                                text: counterparty.name ?? "---",
+                                color: AppColors.primaryColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          setSheetState(() {
+                            tempCounterpartyId = value == null || value == 0
+                                ? null
+                                : value;
+                          });
+                        },
+                      );
+                    }),
+                    const SizedBox(height: 15),
+                    _filterLabel(languagesController.tr("OFFICE")),
+                    const SizedBox(height: 7),
+                    Obx(() {
+                      final offices = officeListController.finalList;
+
+                      final Map<int, dynamic> uniqueOfficeMap = {};
+
+                      for (final office in offices) {
+                        final id = office.id;
+
+                        if (id != null) {
+                          uniqueOfficeMap[id] = office;
+                        }
+                      }
+
+                      final uniqueOffices = uniqueOfficeMap.values.toList();
+
+                      if (officeListController.isLoading.value &&
+                          uniqueOffices.isEmpty) {
+                        return _filterLoadingBox();
+                      }
+
+                      final dropdownValue = tempOfficeId ?? 0;
+
+                      return DropdownButtonFormField<int>(
+                        value: uniqueOfficeMap.containsKey(dropdownValue)
+                            ? dropdownValue
+                            : 0,
+                        isExpanded: true,
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.fontColor,
+                        ),
+                        decoration: _filterInputDecoration(),
+                        items: [
+                          DropdownMenuItem<int>(
+                            value: 0,
+                            child: NText(
+                              text: languagesController.tr("SELECT_OFFICE"),
+                              color: AppColors.fontColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          ...uniqueOffices.map(
+                            (office) => DropdownMenuItem<int>(
+                              value: office.id,
+                              child: NText(
+                                text: office.name ?? "---",
+                                color: AppColors.primaryColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          setSheetState(() {
+                            tempOfficeId = value == null || value == 0
+                                ? null
+                                : value;
+                          });
+                        },
+                      );
+                    }),
+                    const SizedBox(height: 15),
+                    _filterLabel(languagesController.tr("BALANCE_STATUS")),
+                    const SizedBox(height: 7),
+                    DropdownButtonFormField<String>(
+                      value: tempBalanceStatus ?? "",
+                      isExpanded: true,
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.fontColor,
+                      ),
+                      decoration: _filterInputDecoration(),
+                      items: [
+                        DropdownMenuItem<String>(
+                          value: "",
+                          child: NText(
+                            text: languagesController.tr(
+                              "SELECT_BALANCE_STATUS",
+                            ),
+                            color: AppColors.fontColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        DropdownMenuItem<String>(
+                          value: "receivable",
+                          child: NText(
+                            text: languagesController.tr("RECEIVABLE"),
+                            color: AppColors.primaryColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        DropdownMenuItem<String>(
+                          value: "payable",
+                          child: NText(
+                            text: languagesController.tr("PAYABLE"),
+                            color: AppColors.primaryColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setSheetState(() {
+                          tempBalanceStatus = value == null || value.isEmpty
+                              ? null
+                              : value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () async {
+                              Get.back();
+
+                              await accountListController.clearFilters();
+                            },
+                            child: Container(
+                              height: 48,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.afghannetBackground,
+                                borderRadius: BorderRadius.circular(13),
+                                border: Border.all(
+                                  color: AppColors.primaryColor.withOpacity(
+                                    0.06,
+                                  ),
+                                ),
+                              ),
+                              child: NText(
+                                text: languagesController.tr("REMOVE_FILTER"),
+                                color: AppColors.primaryColor,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () async {
+                              Get.back();
+
+                              await accountListController.applyFilters(
+                                currencyCode: tempCurrencyCode,
+                                counterpartyId: tempCounterpartyId,
+                                officeId: tempOfficeId,
+                                balanceStatus: tempBalanceStatus,
+                              );
+                            },
+                            child: Container(
+                              height: 48,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    AppColors.primarycolor2,
+                                    AppColors.afghannetTurquoise,
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: NText(
+                                text: languagesController.tr("APPLY_FILTER"),
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  Widget _filterLabel(String text) {
+    return NText(
+      text: text,
+      color: AppColors.primaryColor,
+      fontSize: 11.5,
+      fontWeight: FontWeight.w700,
+    );
+  }
+
+  InputDecoration _filterInputDecoration() {
+    return InputDecoration(
+      filled: true,
+      fillColor: AppColors.primaryColor.withOpacity(0.045),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.primaryColor.withOpacity(0.07)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColors.afghannetTurquoise,
+          width: 1,
+        ),
+      ),
+    );
+  }
+
+  Widget _filterLoadingBox() {
+    return Container(
+      height: 52,
+      width: double.infinity,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.primaryColor.withOpacity(0.045),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primaryColor.withOpacity(0.07)),
+      ),
+      child: const SizedBox(
+        height: 19,
+        width: 19,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: AppColors.afghannetTurquoise,
+        ),
+      ),
+    );
+  }
+
+  Widget _activeFilterChip({
+    required IconData icon,
+    required String label,
+    required Future<void> Function() onDeleted,
+  }) {
+    return Container(
+      padding: const EdgeInsets.only(left: 8, right: 4, top: 5, bottom: 5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.primaryColor.withOpacity(0.06)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.afghannetTurquoise),
+          const SizedBox(width: 5),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 145),
+            child: NText(
+              text: label,
+              color: AppColors.primaryColor,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 3),
+          GestureDetector(
+            onTap: () {
+              onDeleted();
+            },
+            child: Container(
+              height: 23,
+              width: 23,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.afghannetBackground,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 13,
+                color: AppColors.fontColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _selectedCounterpartyName() {
+    final selectedId = accountListController.selectedCounterpartyId.value;
+
+    if (selectedId == null) {
+      return "";
+    }
+
+    for (final counterparty in counterPartyController.finalList) {
+      if (counterparty.id == selectedId) {
+        return counterparty.name ?? selectedId.toString();
+      }
+    }
+
+    return selectedId.toString();
+  }
+
+  String _selectedOfficeName() {
+    final selectedId = accountListController.selectedOfficeId.value;
+
+    if (selectedId == null) {
+      return "";
+    }
+
+    for (final office in officeListController.finalList) {
+      if (office.id == selectedId) {
+        return office.name ?? selectedId.toString();
+      }
+    }
+
+    return selectedId.toString();
+  }
+
+  String _selectedBalanceStatusLabel() {
+    final status = accountListController.selectedBalanceStatus.value;
+
+    if (status == "receivable") {
+      return languagesController.tr("RECEIVABLE");
+    }
+
+    if (status == "payable") {
+      return languagesController.tr("PAYABLE");
+    }
+
+    return status ?? "";
+  }
+
   void _showAccountDetails(Account account) {
     Get.bottomSheet(
       SafeArea(
+        top: false,
         child: Container(
           width: double.infinity,
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.80,
           ),
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 25),
-
-          decoration: const BoxDecoration(
-            color: AppColors.listbuilderboxColor,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(22),
-              topRight: Radius.circular(22),
-            ),
+          margin: const EdgeInsets.all(10),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
           ),
-
           child: SingleChildScrollView(
-            physics: BouncingScrollPhysics(),
+            physics: const BouncingScrollPhysics(),
             child: Column(
               children: [
                 Container(
-                  width: 45,
-                  height: 5,
+                  width: 42,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppColors.fontColor.withOpacity(0.25),
                     borderRadius: BorderRadius.circular(20),
                   ),
                 ),
-
-                const SizedBox(height: 5),
-
+                const SizedBox(height: 12),
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 25,
-                      backgroundColor: AppColors.secondaryColor,
-
-                      child: Text(
-                        account.currencyCode ?? "--",
-                        style: TextStyle(
-                          color: AppColors.primaryColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                    Container(
+                      height: 46,
+                      width: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            AppColors.primarycolor2,
+                            AppColors.afghannetTurquoise,
+                          ],
                         ),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: NText(
+                        text: account.currencyCode ?? "--",
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-
-                    const SizedBox(width: 12),
-
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            account.name ?? "---",
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          NText(
+                            text: account.name ?? "---",
+                            color: AppColors.primaryColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-
-                          const SizedBox(height: 4),
-
-                          Text(
-                            account.accountType ?? "---",
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 12,
-                            ),
+                          const SizedBox(height: 3),
+                          NText(
+                            text: account.accountType ?? "---",
+                            color: AppColors.fontColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
                           ),
                         ],
                       ),
                     ),
-
-                    IconButton(
-                      onPressed: () {
-                        Get.back();
-                      },
-                      icon: const Icon(Icons.close),
+                    GestureDetector(
+                      onTap: Get.back,
+                      child: Container(
+                        height: 32,
+                        width: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.afghannetBackground,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.fontColor,
+                          size: 18,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 18),
-
+                const SizedBox(height: 14),
                 _detailRow(
                   title: languagesController.tr("ACCOUNT_NAME"),
                   value: account.name ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("ACCOUNT_TYPE"),
                   value: account.accountType ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("CURRENCY"),
                   value:
                       "${account.currency?.name ?? "---"} (${account.currencyCode ?? "---"})",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("OPENING_BALANCE"),
                   value:
-                      "${account.currency?.symbol ?? account.currencyCode ?? ""} ${_formatAmount(account.openingBalance)}",
+                      "${account.currency?.symbol ?? account.currencyCode ?? ""} ${formatMoney(account.openingBalance)}",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("CURRENT_BALANCE"),
                   value:
-                      "${account.currency?.symbol ?? account.currencyCode ?? ""} ${_formatAmount(account.currentBalance)}",
+                      "${account.currency?.symbol ?? account.currencyCode ?? ""} ${formatMoney(account.currentBalance)}",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("COUNTER_PARTY"),
                   value: account.counterparty?.name ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("PHONE"),
                   value: account.counterparty?.phone ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("EMAIL"),
                   value: account.counterparty?.email ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("OFFICE"),
                   value: account.office?.name ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("OFFICE_CODE"),
                   value: account.office?.code ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("LOCATION"),
                   value: account.office?.location ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("ADDRESS"),
                   value: account.office?.address ?? "---",
                 ),
-
                 _detailRow(
                   title: languagesController.tr("NOTES"),
                   value: account.notes ?? "---",
@@ -580,43 +1513,35 @@ class _AccountsPageState extends State<AccountsPage> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 125,
-                child: Text(
-                  title,
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                width: 120,
+                child: NText(
+                  text: title,
+                  color: AppColors.fontColor,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-
               Expanded(
-                child: Text(
-                  value,
+                child: NText(
+                  text: value,
+                  color: AppColors.primaryColor,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
                   textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: Colors.black87,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                  ),
+                  height: 1.35,
                 ),
               ),
             ],
           ),
         ),
-
-        if (showDivider) Divider(height: 1, color: Colors.grey.shade200),
+        if (showDivider)
+          Divider(height: 1, color: AppColors.primaryColor.withOpacity(0.05)),
       ],
     );
-  }
-
-  String _formatAmount(String? value) {
-    final double amount = double.tryParse(value ?? "0") ?? 0;
-
-    return amount.toStringAsFixed(2);
   }
 }

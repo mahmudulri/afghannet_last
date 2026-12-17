@@ -119,404 +119,414 @@ class _AddNewUserState extends State<AddNewUser> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFFBF9FD),
+    return SafeArea(
+      bottom: false,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFBF9FD),
 
-      resizeToAvoidBottomInset: true,
+        resizeToAvoidBottomInset: true,
 
-      body: Column(
-        children: [
-          _buildHeader(),
+        body: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
 
-          Expanded(
-            child: ListView(
-              physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
 
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: [
+                  _buildProfileUploader(),
 
-              children: [
-                _buildProfileUploader(),
+                  const SizedBox(height: 14),
 
-                const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
 
-                Container(
-                  width: double.infinity,
+                    padding: const EdgeInsets.all(15),
 
-                  padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
 
-                  decoration: BoxDecoration(
-                    color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
 
-                    borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFFEDE8F0)),
 
-                    border: Border.all(color: const Color(0xFFEDE8F0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(.02),
 
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(.02),
+                          blurRadius: 14,
 
-                        blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
 
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _label(languagesController.tr("FULL_NAME")),
 
-                    children: [
-                      _label(languagesController.tr("FULL_NAME")),
+                        const SizedBox(height: 7),
 
-                      const SizedBox(height: 7),
+                        Authtextfield(
+                          hinttext: languagesController.tr(
+                            "ADD_FIRST_AND_LAST_NAME",
+                          ),
 
-                      Authtextfield(
-                        hinttext: languagesController.tr(
-                          "ADD_FIRST_AND_LAST_NAME",
+                          controller:
+                              addSubResellerController.resellerNameController,
                         ),
 
-                        controller:
-                            addSubResellerController.resellerNameController,
-                      ),
+                        const SizedBox(height: 14),
 
-                      const SizedBox(height: 14),
+                        _label(languagesController.tr("COMPANY_NAME")),
 
-                      _label(languagesController.tr("COMPANY_NAME")),
+                        const SizedBox(height: 7),
 
-                      const SizedBox(height: 7),
+                        Authtextfield(
+                          hinttext: languagesController.tr("COMPANY_NAME"),
 
-                      Authtextfield(
-                        hinttext: languagesController.tr("COMPANY_NAME"),
-
-                        controller:
-                            addSubResellerController.contactNameController,
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      _label(languagesController.tr("PHONENUMBER")),
-
-                      const SizedBox(height: 7),
-
-                      Authtextfield(
-                        hinttext: languagesController.tr("ENTER_PHONE_NUMBER"),
-
-                        controller: addSubResellerController.phoneController,
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      Row(
-                        children: [
-                          _label(languagesController.tr("EMAIL")),
-
-                          const SizedBox(width: 6),
-
-                          Text(
-                            "(${languagesController.tr("OPTIONAL")})",
-
-                            style: const TextStyle(
-                              fontSize: 10.5,
-
-                              color: Color(0xFFA39CA8),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 7),
-
-                      Authtextfield(
-                        hinttext: languagesController.tr("ENTER_EMAIL_ADDRESS"),
-
-                        controller: addSubResellerController.emailController,
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      Row(
-                        children: [
-                          _label(languagesController.tr("SET_PIN")),
-
-                          const SizedBox(width: 6),
-
-                          Text(
-                            "(${languagesController.tr("OPTIONAL")})",
-
-                            style: const TextStyle(
-                              fontSize: 10.5,
-
-                              color: Color(0xFFA39CA8),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 7),
-
-                      Authtextfield(
-                        hinttext: languagesController.tr("SET_PIN"),
-
-                        controller: addSubResellerController.pinController,
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      Row(
-                        children: [
-                          _label(languagesController.tr("SET_PASSWORD")),
-
-                          const SizedBox(width: 6),
-
-                          Text(
-                            "(${languagesController.tr("OPTIONAL")})",
-
-                            style: const TextStyle(
-                              fontSize: 10.5,
-
-                              color: Color(0xFFA39CA8),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 7),
-
-                      Authtextfield(
-                        hinttext: languagesController.tr("SET_PASSWORD"),
-
-                        controller: addSubResellerController.passwordController,
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      _label(languagesController.tr("COMMISSION_GROUP")),
-
-                      const SizedBox(height: 7),
-
-                      _buildCommissionDropdown(),
-
-                      const SizedBox(height: 14),
-
-                      _label(languagesController.tr("COUNTRY_OF_RESIDENCE")),
-
-                      const SizedBox(height: 7),
-
-                      _buildCountryDropdown(),
-
-                      const SizedBox(height: 14),
-
-                      _label(languagesController.tr("PROVINCE")),
-
-                      const SizedBox(height: 7),
-
-                      _buildProvinceDropdown(),
-
-                      const SizedBox(height: 14),
-
-                      _label(languagesController.tr("DISTRICT")),
-
-                      const SizedBox(height: 7),
-
-                      _buildDistrictDropdown(),
-
-                      const SizedBox(height: 14),
-
-                      _label(languagesController.tr("DESIRED_CURRENCY")),
-
-                      const SizedBox(height: 7),
-
-                      Container(
-                        height: 50,
-
-                        width: double.infinity,
-
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFAF8FC),
-
-                          borderRadius: BorderRadius.circular(14),
-
-                          border: Border.all(color: const Color(0xFFEDE8F0)),
+                          controller:
+                              addSubResellerController.contactNameController,
                         ),
 
-                        child: Row(
+                        const SizedBox(height: 14),
+
+                        _label(languagesController.tr("PHONENUMBER")),
+
+                        const SizedBox(height: 7),
+
+                        Authtextfield(
+                          hinttext: languagesController.tr(
+                            "ENTER_PHONE_NUMBER",
+                          ),
+
+                          controller: addSubResellerController.phoneController,
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        Row(
                           children: [
-                            const Icon(
-                              Icons.currency_exchange_rounded,
+                            _label(languagesController.tr("EMAIL")),
 
-                              size: 18,
+                            const SizedBox(width: 6),
 
-                              color: AppColors.primaryColor,
-                            ),
+                            Text(
+                              "(${languagesController.tr("OPTIONAL")})",
 
-                            const SizedBox(width: 9),
+                              style: const TextStyle(
+                                fontSize: 10.5,
 
-                            Expanded(
-                              child: Text(
-                                box.read("currency_code")?.toString() ?? '',
-
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-
-                                  fontWeight: FontWeight.w600,
-
-                                  color: Color(0xFF5B5561),
-                                ),
+                                color: Color(0xFFA39CA8),
                               ),
                             ),
                           ],
                         ),
-                      ),
 
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 7),
 
-                      Row(
-                        children: [
-                          _label(languagesController.tr("IDENTITY_ATTACHMENT")),
-
-                          const SizedBox(width: 6),
-
-                          Text(
-                            "(${languagesController.tr("OPTIONAL")})",
-
-                            style: const TextStyle(
-                              fontSize: 10.5,
-
-                              color: Color(0xFFA39CA8),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      Obx(
-                        () => _buildAttachmentBox(
-                          path: addSubResellerController
-                              .selectedIdentityPath
-                              .value,
-
-                          emptyText: languagesController.tr(
-                            "TAP_TO_UPLOAD_IDENTITY_IMAGE",
+                        Authtextfield(
+                          hinttext: languagesController.tr(
+                            "ENTER_EMAIL_ADDRESS",
                           ),
 
-                          onTap: () async {
-                            await addSubResellerController
-                                .uploadIdentityAttachment();
-                          },
-
-                          onRemove: () {
-                            addSubResellerController
-                                    .selectedIdentityPath
-                                    .value =
-                                '';
-                          },
+                          controller: addSubResellerController.emailController,
                         ),
-                      ),
 
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 14),
 
-                      Row(
-                        children: [
-                          _label(languagesController.tr("EXTRA_PROOF")),
+                        Row(
+                          children: [
+                            _label(languagesController.tr("SET_PIN")),
 
-                          const SizedBox(width: 6),
+                            const SizedBox(width: 6),
 
-                          Text(
-                            "(${languagesController.tr("OPTIONAL")})",
+                            Text(
+                              "(${languagesController.tr("OPTIONAL")})",
 
-                            style: const TextStyle(
-                              fontSize: 10.5,
+                              style: const TextStyle(
+                                fontSize: 10.5,
 
-                              color: Color(0xFFA39CA8),
+                                color: Color(0xFFA39CA8),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      Obx(
-                        () => _buildAttachmentBox(
-                          path: addSubResellerController
-                              .selectedExtraProofPath
-                              .value,
-
-                          emptyText: languagesController.tr(
-                            "TAP_TO_UPLOAD_EXTRA_PROOF",
-                          ),
-
-                          onTap: () async {
-                            await addSubResellerController
-                                .uploadExtraOptionalProof();
-                          },
-
-                          onRemove: () {
-                            addSubResellerController
-                                    .selectedExtraProofPath
-                                    .value =
-                                '';
-                          },
+                          ],
                         ),
-                      ),
 
-                      const SizedBox(height: 20),
+                        const SizedBox(height: 7),
 
-                      Obx(
-                        () => DefaultButton(
-                          buttonName:
-                              addSubResellerController.isLoading.value == false
-                              ? languagesController.tr("ADD_NOW")
-                              : languagesController.tr("PLEASE_WAIT"),
+                        Authtextfield(
+                          hinttext: languagesController.tr("SET_PIN"),
 
-                          mycolor: AppColors.primaryColor,
+                          controller: addSubResellerController.pinController,
+                        ),
 
-                          onpressed: () {
-                            if (addSubResellerController
-                                    .resellerNameController
-                                    .text
-                                    .isEmpty ||
-                                addSubResellerController
-                                    .contactNameController
-                                    .text
-                                    .isEmpty ||
-                                addSubResellerController
-                                    .phoneController
-                                    .text
-                                    .isEmpty) {
-                              Fluttertoast.showToast(
-                                msg: languagesController.tr(
-                                  "FILL_DATA_CORRECTLY",
+                        const SizedBox(height: 14),
+
+                        Row(
+                          children: [
+                            _label(languagesController.tr("SET_PASSWORD")),
+
+                            const SizedBox(width: 6),
+
+                            Text(
+                              "(${languagesController.tr("OPTIONAL")})",
+
+                              style: const TextStyle(
+                                fontSize: 10.5,
+
+                                color: Color(0xFFA39CA8),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 7),
+
+                        Authtextfield(
+                          hinttext: languagesController.tr("SET_PASSWORD"),
+
+                          controller:
+                              addSubResellerController.passwordController,
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        _label(languagesController.tr("COMMISSION_GROUP")),
+
+                        const SizedBox(height: 7),
+
+                        _buildCommissionDropdown(),
+
+                        const SizedBox(height: 14),
+
+                        _label(languagesController.tr("COUNTRY_OF_RESIDENCE")),
+
+                        const SizedBox(height: 7),
+
+                        _buildCountryDropdown(),
+
+                        const SizedBox(height: 14),
+
+                        _label(languagesController.tr("PROVINCE")),
+
+                        const SizedBox(height: 7),
+
+                        _buildProvinceDropdown(),
+
+                        const SizedBox(height: 14),
+
+                        _label(languagesController.tr("DISTRICT")),
+
+                        const SizedBox(height: 7),
+
+                        _buildDistrictDropdown(),
+
+                        const SizedBox(height: 14),
+
+                        _label(languagesController.tr("DESIRED_CURRENCY")),
+
+                        const SizedBox(height: 7),
+
+                        Container(
+                          height: 50,
+
+                          width: double.infinity,
+
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFAF8FC),
+
+                            borderRadius: BorderRadius.circular(14),
+
+                            border: Border.all(color: const Color(0xFFEDE8F0)),
+                          ),
+
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.currency_exchange_rounded,
+
+                                size: 18,
+
+                                color: AppColors.primaryColor,
+                              ),
+
+                              const SizedBox(width: 9),
+
+                              Expanded(
+                                child: Text(
+                                  box.read("currency_code")?.toString() ?? '',
+
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+
+                                    fontWeight: FontWeight.w600,
+
+                                    color: Color(0xFF5B5561),
+                                  ),
                                 ),
-
-                                toastLength: Toast.LENGTH_SHORT,
-
-                                gravity: ToastGravity.BOTTOM,
-
-                                timeInSecForIosWeb: 1,
-
-                                backgroundColor: Colors.black,
-
-                                textColor: Colors.white,
-
-                                fontSize: 16.0,
-                              );
-                            } else {
-                              addSubResellerController.addNow();
-                            }
-                          },
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+
+                        const SizedBox(height: 16),
+
+                        Row(
+                          children: [
+                            _label(
+                              languagesController.tr("IDENTITY_ATTACHMENT"),
+                            ),
+
+                            const SizedBox(width: 6),
+
+                            Text(
+                              "(${languagesController.tr("OPTIONAL")})",
+
+                              style: const TextStyle(
+                                fontSize: 10.5,
+
+                                color: Color(0xFFA39CA8),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Obx(
+                          () => _buildAttachmentBox(
+                            path: addSubResellerController
+                                .selectedIdentityPath
+                                .value,
+
+                            emptyText: languagesController.tr(
+                              "TAP_TO_UPLOAD_IDENTITY_IMAGE",
+                            ),
+
+                            onTap: () async {
+                              await addSubResellerController
+                                  .uploadIdentityAttachment();
+                            },
+
+                            onRemove: () {
+                              addSubResellerController
+                                      .selectedIdentityPath
+                                      .value =
+                                  '';
+                            },
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        Row(
+                          children: [
+                            _label(languagesController.tr("EXTRA_PROOF")),
+
+                            const SizedBox(width: 6),
+
+                            Text(
+                              "(${languagesController.tr("OPTIONAL")})",
+
+                              style: const TextStyle(
+                                fontSize: 10.5,
+
+                                color: Color(0xFFA39CA8),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Obx(
+                          () => _buildAttachmentBox(
+                            path: addSubResellerController
+                                .selectedExtraProofPath
+                                .value,
+
+                            emptyText: languagesController.tr(
+                              "TAP_TO_UPLOAD_EXTRA_PROOF",
+                            ),
+
+                            onTap: () async {
+                              await addSubResellerController
+                                  .uploadExtraOptionalProof();
+                            },
+
+                            onRemove: () {
+                              addSubResellerController
+                                      .selectedExtraProofPath
+                                      .value =
+                                  '';
+                            },
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        Obx(
+                          () => DefaultButton(
+                            buttonName:
+                                addSubResellerController.isLoading.value ==
+                                    false
+                                ? languagesController.tr("ADD_NOW")
+                                : languagesController.tr("PLEASE_WAIT"),
+
+                            mycolor: AppColors.primaryColor,
+
+                            onpressed: () {
+                              if (addSubResellerController
+                                      .resellerNameController
+                                      .text
+                                      .isEmpty ||
+                                  addSubResellerController
+                                      .contactNameController
+                                      .text
+                                      .isEmpty ||
+                                  addSubResellerController
+                                      .phoneController
+                                      .text
+                                      .isEmpty) {
+                                Fluttertoast.showToast(
+                                  msg: languagesController.tr(
+                                    "FILL_DATA_CORRECTLY",
+                                  ),
+
+                                  toastLength: Toast.LENGTH_SHORT,
+
+                                  gravity: ToastGravity.BOTTOM,
+
+                                  timeInSecForIosWeb: 1,
+
+                                  backgroundColor: Colors.black,
+
+                                  textColor: Colors.white,
+
+                                  fontSize: 16.0,
+                                );
+                              } else {
+                                addSubResellerController.addNow();
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 100),
-              ],
+                  const SizedBox(height: 100),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -587,34 +597,6 @@ class _AddNewUserState extends State<AddNewUser> {
                 fontSize: 16,
 
                 color: const Color(0xFF2E2833),
-              ),
-            ),
-          ),
-
-          Material(
-            color: Colors.transparent,
-
-            child: InkWell(
-              onTap: () {
-                // mypagecontroller.openDrawer();
-              },
-
-              borderRadius: BorderRadius.circular(14),
-
-              child: Ink(
-                width: 42,
-
-                height: 42,
-
-                decoration: BoxDecoration(
-                  color: Colors.white,
-
-                  borderRadius: BorderRadius.circular(14),
-
-                  border: Border.all(color: const Color(0xFFEDE8F0)),
-                ),
-
-                child: Center(child: MenuiconWIdget()),
               ),
             ),
           ),
